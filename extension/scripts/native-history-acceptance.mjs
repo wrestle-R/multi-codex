@@ -144,6 +144,14 @@ try {
   assert.ok(current.data.every(row => row.id !== threadId));
   await archivePeer.rpc.request('thread/unarchive', { threadId });
   await close(archivePeer);
+  const finalWriter = await open('a', engine, catalog);
+  const finalThread = (await finalWriter.rpc.request('thread/read', { threadId, includeTurns: true })).thread;
+  assert.equal(finalThread.turns.length, 3);
+  await close(finalWriter);
+  await rm(profileHome('a'), { recursive: true, force: true });
+  const remainingAccount = await open('b', process.env.MULTI_CODEX_TEST_PEER_ENGINE, catalog);
+  const afterRemoval = (await remainingAccount.rpc.request('thread/read', { threadId, includeTurns: true })).thread;
+  assert.deepEqual(afterRemoval.turns, finalThread.turns);
 
   assert.deepEqual(fixture.requests.filter(request => /responses(?:\?|$)/.test(request.path)).map(request => request.account),
     ['synthetic-account-a', 'synthetic-account-b', 'synthetic-account-a']);
