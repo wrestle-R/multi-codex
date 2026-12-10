@@ -1046,7 +1046,11 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         };
         #[cfg(not(target_os = "macos"))]
         let (codex_home, desktop_home) = (paths.codex_home.clone(), paths.desktop_home.clone());
+        let shared = crate::native_history::launch_history(&self.data_root, &paths.codex_home)?;
         let mut command = build_standalone_command(binary, &codex_home, &desktop_home, &workspace);
+        if let Some(history) = shared {
+            command.env("CODEX_SQLITE_HOME", history);
+        }
         self.attach_hud_observer(&mut command, id)?;
         if let Some(thread) = thread {
             command.arg(format!("codex://threads/{thread}"));
