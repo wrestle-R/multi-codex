@@ -81,6 +81,24 @@ pub fn resolve() -> Result<PathBuf> {
     resolve_installed()
 }
 
+pub fn can_import() -> bool {
+    if resolve_installed().is_ok() {
+        return true;
+    }
+    let names: &[&str] = if cfg!(windows) {
+        &["t3.exe", "t3.cmd"]
+    } else {
+        &["t3"]
+    };
+    env::var_os("PATH").is_some_and(|path| {
+        env::split_paths(&path).any(|directory| {
+            names
+                .iter()
+                .any(|name| profiles::is_executable_file(&directory.join(name)))
+        })
+    })
+}
+
 pub fn resolve_installed() -> Result<PathBuf> {
     if let Some(path) = env::var_os("MULTI_CODEX_T3_PATH") {
         let path = PathBuf::from(path);

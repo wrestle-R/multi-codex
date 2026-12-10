@@ -640,7 +640,9 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
     }
 
     pub fn import_accounts_into_t3(&self) -> Result<crate::t3_import::ImportResult> {
-        crate::t3::resolve_installed()?;
+        if !crate::t3::can_import() {
+            return Err("Install T3 Code on this computer before importing accounts.".into());
+        }
         let engine = resolve_interactive_codex_command()?;
         let home = crate::t3_import::t3_home()?;
         let resource = self

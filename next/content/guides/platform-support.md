@@ -100,4 +100,10 @@ From v1.8.0, Linux and Windows can open T3 Code from each saved account. Install
 v1.8.1 restores normal update discovery for older installations on every supported platform. Legacy feeds select the newest complete release; newer clients can also use platform-specific feeds. A manual installer is not required solely to move past v1.7.5 or v1.8.0.
 
 
-When shared native history is enabled, the Codex engine launched by managed T3 uses the shared local catalog. T3 keeps its own projects, thread list, and provider bindings. A Codex transcript in the catalog does not create a T3 thread automatically. For account switching within an existing T3 workspace, compatible Codex instances need the same T3 `homePath` and separate shadow credentials. [T3 Code’s Codex provider guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/providers-codex.md#use-multiple-accounts)
+### Import saved accounts into T3
+
+With T3 Code installed, open **Profile storage → T3 Code → Import accounts into T3 Code**. Quit T3 and stop its background server before confirming. If shared local history is off, close your managed Codex clients as well so Multi Codex can enable it during import.
+
+The imported providers share local Codex history and use their saved Multi Codex logins. Open a thread using one of these providers and pick another imported account in T3’s model picker to continue the same thread. When an existing T3 provider already points at a managed account’s Codex home, the import keeps its provider ID so its existing threads can still open. Other T3 providers and their threads stay independent. Run the import again after adding more accounts.
+
+The import configures T3’s regular installation. Importing is available on Mac even though Multi Codex’s separate managed T3 launcher is limited to Linux and Windows. Threads shown in T3 still belong to T3’s projects. Importing the accounts does not add every Codex chat to the T3 sidebar. [T3 Code’s Codex provider guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/providers-codex.md#use-multiple-accounts)
