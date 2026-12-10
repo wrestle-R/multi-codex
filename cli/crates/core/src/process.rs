@@ -15,6 +15,15 @@ pub(crate) fn is_codex_override(key: &OsStr) -> bool {
 
 /// Run Codex with the account's own credentials, provider and storage paths.
 pub fn isolated_codex_home<'a>(command: &'a mut Command, home: &Path) -> &'a mut Command {
+    codex_home_with_history(command, home, home)
+}
+
+/// Give native clients the profile credential home and its selected SQLite directory.
+pub(crate) fn codex_home_with_history<'a>(
+    command: &'a mut Command,
+    home: &Path,
+    history: &Path,
+) -> &'a mut Command {
     let overrides: Vec<_> = std::env::vars_os()
         .map(|(key, _)| key)
         .chain(command.get_envs().map(|(key, _)| key.to_owned()))
@@ -27,7 +36,7 @@ pub fn isolated_codex_home<'a>(command: &'a mut Command, home: &Path) -> &'a mut
         .env_remove("NODE_OPTIONS")
         .env_remove("ELECTRON_RUN_AS_NODE")
         .env("CODEX_HOME", home)
-        .env("CODEX_SQLITE_HOME", home)
+        .env("CODEX_SQLITE_HOME", history)
 }
 
 pub fn background(command: &mut Command) -> &mut Command {
