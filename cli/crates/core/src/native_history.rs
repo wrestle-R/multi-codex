@@ -99,7 +99,8 @@ fn link_directories(root: &Path, history: &Path, home: &Path, retain: bool) -> R
     use crate::file_security::sync_directory;
 
     let profile = home.parent().ok_or("Invalid credential home")?;
-    let backup = profile.join("pre-shared-native-history");
+    let profile_id = profile.file_name().ok_or("Missing credential profile")?;
+    let backup = history.join("retained").join(profile_id);
     files::directory(root, home)?;
 
     for name in SESSION_DIRECTORIES.into_iter().chain([WRITER_LOCKS]) {
