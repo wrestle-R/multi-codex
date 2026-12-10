@@ -23,11 +23,14 @@ const ids = { a: '019abb40-5d00-7000-8000-000000000001', b: '019abb40-5d00-7000-
 const profileHome = account => join(data, 'profiles', ids[account], 'codex-home');
 const run = promisify(execFile);
 
-async function open(name, binary = engine, history = profileHome(name)) {
-  const home = profileHome(name);
+function environment(name, history = profileHome(name)) {
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(CODEX_|OPENAI_)/i.test(key)));
+  return { ...inherited, CODEX_HOME: profileHome(name), CODEX_SQLITE_HOME: history };
+}
+
+async function open(name, binary = engine, history = profileHome(name)) {
   const child = spawnExecutable(binary, ['app-server', '--stdio', '--disable', 'plugins'], {
-    cwd: workspace, env: { ...inherited, CODEX_HOME: home, CODEX_SQLITE_HOME: history },
+    cwd: workspace, env: environment(name, history),
   });
   child.stderr.resume();
   const lines = new JsonLines(child.stdout, child.stdin);
@@ -108,11 +111,27 @@ try {
   assert.equal(resumed.id, threadId);
   assert.deepEqual(resumed.turns, original.turns);
   await turn(second, threadId, 'Second turn belongs to account B.');
+  const contender = await open('a', engine, catalog);
+  await assert.rejects(
+    contender.rpc.request('thread/resume', { threadId }),
+    /active writer|already.*writ/i,
+  );
+  await close(contender);
   const continued = (await second.rpc.request('thread/read', { threadId, includeTurns: true })).thread;
   assert.equal(continued.turns.length, 2);
   assert.deepEqual(continued.turns.slice(0, 1), original.turns);
+  await close(second);
+
+  const resumedByCli = await run(engine, [
+    'exec', 'resume', '--json', '--skip-git-repo-check', '--disable', 'plugins',
+    threadId, 'Third turn resumes the same thread from the CLI.',
+  ], { cwd: workspace, env: environment('a', catalog), timeout: 30_000 });
+  const events = resumedByCli.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(events.find(event => event.type === 'thread.started')?.thread_id, threadId);
+  assert.ok(events.some(event => event.type === 'turn.completed'));
+
   assert.deepEqual(fixture.requests.filter(request => /responses(?:\?|$)/.test(request.path)).map(request => request.account),
-    ['synthetic-account-a', 'synthetic-account-b']);
+    ['synthetic-account-a', 'synthetic-account-b', 'synthetic-account-a']);
   console.log('Native history lists and resumes the original thread under account B.');
 } finally {
   for (const backend of active) await close(backend);
