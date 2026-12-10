@@ -385,6 +385,11 @@ export async function importRegularNativeHistory(): Promise<{ chats: number; pro
   return invoke("import_regular_native_history")
 }
 
+export async function importAccountsIntoT3(): Promise<{ accounts: number; added: number; updated: number }> {
+  if (!isTauri) throw new Error("Importing into T3 requires the installed desktop app.")
+  return invoke("import_accounts_into_t3")
+}
+
 export async function enableNativeHistory(): Promise<import("./types").NativeHistoryStatus> {
   if (!isTauri) throw new Error("Shared native history requires the installed desktop app.")
   return invoke("enable_native_history")

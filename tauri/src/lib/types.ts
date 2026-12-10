@@ -215,6 +215,7 @@ export type LaunchMode = Exclude<LaunchTarget, "t3"> | "both"
 export interface LaunchTargets {
   platform: string
   t3Installed?: boolean
+  t3ImportAvailable?: boolean
   vscodeInstalled: boolean
   codexCliAvailable: boolean
   standaloneInstalled: boolean

@@ -64,6 +64,7 @@ import {
   enableNativeHistory,
   importCurrentProfile,
   importDesktopHistory,
+  importAccountsIntoT3,
   importRegularNativeHistory,
   installDesktopIntegration,
   launchProfile,
@@ -806,6 +807,22 @@ export default function App() {
         <StorageDialog
           usage={storageUsage}
           loading={storageLoading || importingDesktopHistory !== null || nativeHistoryBusy}
+          onImportAccountsIntoT3={launchTargets?.t3ImportAvailable ? async () => {
+            setNativeHistoryBusy(true)
+            setStorageNotice(null)
+            setStorageError(null)
+            try {
+              const result = await importAccountsIntoT3()
+              await refreshStorage()
+              const accountLabel = result.accounts === 1 ? "account is" : "accounts are"
+              setStorageNotice(`${result.accounts} Multi Codex ${accountLabel} ready in T3 Code.`)
+            } catch (error) {
+              await refreshStorage()
+              setStorageError(error instanceof Error ? error.message : String(error))
+            } finally {
+              setNativeHistoryBusy(false)
+            }
+          } : undefined}
           onImportRegularNativeHistory={async () => {
             setNativeHistoryBusy(true)
             setStorageNotice(null)

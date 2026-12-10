@@ -19,6 +19,7 @@ interface StorageDialogProps {
   importingDesktopHistory: string | null
   onManageSharing: () => void
   onEnableNativeHistory?: () => Promise<void>
+  onImportAccountsIntoT3?: () => Promise<void>
   onImportRegularNativeHistory?: () => Promise<void>
   onClearSharedChats: (scope: ChatScope) => void
   onClearChats: (profile: ProfileStorageUsage, scope: ChatScope) => void
@@ -26,10 +27,11 @@ interface StorageDialogProps {
   profiles: Profile[]
 }
 
-export function StorageDialog({ usage, loading, error, onClose, onRefresh, onClear, onDelete, onClearChats, onBackup, onMigrate, onClearSharedChats, onManageSharing, onEnableNativeHistory, onImportRegularNativeHistory, onImportDesktopHistory, importingDesktopHistory, notice, profiles }: StorageDialogProps) {
+export function StorageDialog({ usage, loading, error, onClose, onRefresh, onClear, onDelete, onClearChats, onBackup, onMigrate, onClearSharedChats, onManageSharing, onEnableNativeHistory, onImportAccountsIntoT3, onImportRegularNativeHistory, onImportDesktopHistory, importingDesktopHistory, notice, profiles }: StorageDialogProps) {
   const titleId = useId()
   const dialogRef = useDialogFocus(onClose, false)
   const [confirmHistory, setConfirmHistory] = useState(false)
+  const [confirmT3, setConfirmT3] = useState(false)
   const nativeHistory = usage?.nativeHistory ?? "isolated"
   const historyConfigured = nativeHistory !== "isolated"
 
@@ -142,6 +144,34 @@ export function StorageDialog({ usage, loading, error, onClose, onRefresh, onCle
                     {confirmHistory ? <p className="storage-chat-help">Close all managed clients before continuing. This applies to all saved accounts on this computer.</p> : null}
                   </>
                 )}
+              </details>
+            ) : null}
+            {onImportAccountsIntoT3 ? (
+              <details className="storage-advanced">
+                <summary>T3 Code</summary>
+                <p className="storage-chat-help">Add all saved accounts to T3 Code. Imported accounts use shared local Codex history and keep their Multi Codex logins.</p>
+                <div className="storage-chat-actions">
+                  {confirmT3 ? (
+                    <>
+                      <button className="button secondary" type="button" disabled={loading} onClick={() => setConfirmT3(false)}>Cancel</button>
+                      <button className="button primary" type="button"
+                        disabled={loading || (nativeHistory !== "enabled" && usage.profiles.some(profile => profile.running))}
+                        onClick={async () => {
+                          await onImportAccountsIntoT3()
+                          setConfirmT3(false)
+                        }}>Import all accounts</button>
+                    </>
+                  ) : (
+                    <button className="button secondary" type="button" disabled={loading || usage.profiles.length === 0} onClick={() => setConfirmT3(true)}>Import accounts into T3 Code</button>
+                  )}
+                </div>
+                {confirmT3 ? (
+                  <p className="storage-chat-help">
+                    {nativeHistory === "enabled"
+                      ? "Quit T3 Code and stop its background server before importing."
+                      : "Quit T3 Code, stop its background server, and close managed clients. Importing enables shared local history."}
+                  </p>
+                ) : null}
               </details>
             ) : null}
             <details className="storage-advanced">
