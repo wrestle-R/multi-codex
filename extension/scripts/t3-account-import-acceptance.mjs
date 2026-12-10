@@ -48,8 +48,10 @@ async function startT3() {
   for (const out of [server.stdout, server.stderr]) out.on('data', data => {
     serverDiagnostic = (serverDiagnostic + String(data)).slice(-10000);
   });
-  for (let i = 0; i < 100; i++) {
-    if (server.exitCode !== null) throw new Error(serverDiagnostic);
+  // Packaged Electron can take longer to launch and migrate a fresh database on Intel runners.
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null || server.signalCode !== null) throw new Error(serverDiagnostic);
     const state = await readFile(join(home, 'userdata/server-runtime.json'), 'utf8').then(JSON.parse).catch(() => null);
     if (state?.pid === server.pid) {
       return state;
