@@ -626,18 +626,32 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
             .iter()
             .map(|profile| self.profile_paths(&profile.id).map(|paths| paths.codex_home))
             .collect::<Result<Vec<_>>>()?;
-        let check_closed = || {
-            for profile in &profiles {
-                let id = &profile.id;
-                crate::profile_restore::ensure_ready(&self.data_root, id)?;
-                if self.is_running(id)? {
-                    return Err("Close all managed Codex, VS Code, and T3 Code sessions before enabling shared native history.".into());
-                }
-            }
-            Ok(())
-        };
-        crate::native_history::enable(&self.data_root, &homes, check_closed)?;
+        crate::native_history::enable(&self.data_root, &homes, || {
+            self.require_all_native_clients_closed(&profiles)
+        })?;
         self.native_history_status()
+    }
+
+    fn require_all_native_clients_closed(&self, profiles: &[ProfileMetadata]) -> Result<()> {
+        for profile in profiles {
+            let id = &profile.id;
+            crate::profile_restore::ensure_ready(&self.data_root, id)?;
+            if self.is_running(id)? {
+                return Err("Close all managed Codex, VS Code, and T3 Code sessions before changing shared native history.".into());
+            }
+        }
+        Ok(())
+    }
+
+    pub fn import_regular_native_history(&self) -> Result<DesktopHistoryImport> {
+        let _write_lock = self.metadata_write_lock()?;
+        let history = crate::native_history::sqlite_home(&self.data_root)?
+            .ok_or("Enable shared native history before importing regular Codex chats.")?;
+        self.require_all_native_clients_closed(&self.load_metadata()?)?;
+        let backend = crate::launch_targets::bundled_standalone_cli()
+            .or_else(|| resolve_codex_command().ok())
+            .ok_or("Install the Codex app or CLI before importing its history.")?;
+        crate::desktop_history::import(&self.global_codex_home, &history, Some(&backend))
     }
 
     pub fn launch_cli_profile(&self, id: &str, workspace: &Path) -> Result<()> {
