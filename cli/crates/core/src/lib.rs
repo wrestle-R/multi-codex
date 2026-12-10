@@ -26,6 +26,7 @@ mod macos_navigation;
 pub mod managed_files;
 pub mod managed_launch;
 pub mod managed_settings;
+pub mod native_history;
 pub mod migration;
 pub mod migration_dependencies;
 pub mod migration_runtime;
