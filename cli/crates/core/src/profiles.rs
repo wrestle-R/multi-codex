@@ -4369,6 +4369,44 @@ mod tests {
     }
 
     #[test]
+    fn native_history_standalone_launch_keeps_login_home_and_shares_catalog() {
+        let (temp, service) = fixture();
+        let a = service.add_profile(sample_input("Native A")).unwrap();
+        let b = service.add_profile(sample_input("Native B")).unwrap();
+        service.enable_native_history().unwrap();
+        let workspace = temp.path().join("Shared project 工具");
+        fs::create_dir(&workspace).unwrap();
+        let launcher = temp.path().join("desktop-capture");
+        write_executable(&launcher, b"#!/bin/sh\nprintf '%s\\n' \"$CODEX_HOME\" \"$CODEX_SQLITE_HOME\" > \"$CODEX_HOME/capture.tmp\"\nmv \"$CODEX_HOME/capture.tmp\" \"$CODEX_HOME/capture\"\n");
+
+        let history = service.data_root.join(crate::native_history::DIRECTORY);
+        for profile in [a, b] {
+            let id = &profile.metadata.id;
+            service
+                .launch_standalone_with_command(id, &workspace, &launcher)
+                .unwrap();
+            let home = service.codex_home(id).unwrap();
+            let capture = home.join("capture");
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while !capture.exists() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            let output = fs::read_to_string(capture).unwrap();
+            let actual: Vec<_> = output
+                .lines()
+                .map(|line| fs::canonicalize(line).unwrap())
+                .collect();
+            assert_eq!(
+                actual,
+                [
+                    fs::canonicalize(home).unwrap(),
+                    fs::canonicalize(&history).unwrap()
+                ]
+            );
+        }
+    }
+
+    #[test]
     fn standalone_launcher_reuses_auth_without_changing_global_or_vscode_data() {
         let (temp, service) = fixture();
         let profile = service.add_profile(sample_input("Desktop test")).unwrap();
