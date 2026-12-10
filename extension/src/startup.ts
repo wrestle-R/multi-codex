@@ -25,7 +25,7 @@ export async function prepareSessionHome(sourceHome: string, sessionHome: string
     for (const name of ['sessions', 'archived_sessions']) await mkdir(join(sessionHome, name), { recursive: true, mode: 0o700 });
   }
   const resourceNames = options.sharedChats ? ['skills', 'rules', 'plugins', 'memories', 'prompts']
-    : ['sessions', 'archived_sessions', 'skills', 'rules', 'plugins', 'memories', 'prompts'];
+    : ['sessions', 'archived_sessions', 'thread-writer-locks', 'skills', 'rules', 'plugins', 'memories', 'prompts'];
   for (const name of resourceNames) {
     await mkdir(join(sourceHome, name), { recursive: true, mode: 0o700 });
     await symlink(join(sourceHome, name), join(sessionHome, name), process.platform === 'win32' ? 'junction' : 'dir');
