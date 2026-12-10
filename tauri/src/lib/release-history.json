@@ -1,6 +1,6 @@
 [
   {
-    "version": "1.10.0",
+    "version": "1.10.1",
     "title": "Continue local Codex chats across accounts",
     "highlights": [
       "Turn on shared local history from Profile storage to continue the same chat after switching accounts.",

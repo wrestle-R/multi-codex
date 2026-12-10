@@ -43,6 +43,8 @@ const api = vi.hoisted(() => ({
   getLaunchTargets: vi.fn(),
   getTerminalOptions: vi.fn(),
   getStorageUsage: vi.fn(),
+  enableNativeHistory: vi.fn(),
+  importRegularNativeHistory: vi.fn(),
   installDesktopIntegration: vi.fn(),
 }))
 
@@ -131,6 +133,8 @@ beforeEach(() => {
     otherBytes: 1_024,
     profiles: [{ id: profile.id, name: profile.name, bytes: 9_876_542_186, reclaimableBytes: 256_000_000, running: false }],
   })
+  api.enableNativeHistory.mockReset().mockResolvedValue("enabled")
+  api.importRegularNativeHistory.mockReset().mockResolvedValue({ chats: 2, projects: 1 })
   api.getLaunchTargets.mockReset().mockResolvedValue({ platform: "linux", vscodeInstalled: true, codexCliAvailable: true, standaloneInstalled: false, standaloneVerified: false })
   api.getLaunchEnvironment.mockReset().mockResolvedValue({ defaultWorkspace: "/home/rdp/Desktop/code", capabilities: { backend: "hyprland", enumerateDesktops: true, enumerateWindows: true, moveWindows: true, reason: null } })
   api.installDesktopIntegration.mockReset().mockResolvedValue({
@@ -504,6 +508,32 @@ describe("Multi Codex", () => {
     expect(confirmation).toHaveTextContent("Credentials, conversations, settings, skills, plugins, and installed extensions stay intact")
     await user.click(within(confirmation).getByRole("button", { name: "Clear cache" }))
     await waitFor(() => expect(api.clearProfileCache).toHaveBeenCalledWith(profile.id))
+  })
+
+  it("imports regular Codex chats and projects from the shared history controls", async () => {
+    const usage = {
+      bytes: 500, reclaimableBytes: 100, otherBytes: 0,
+      profiles: [{ id: profile.id, name: profile.name, bytes: 500, reclaimableBytes: 100, running: false }],
+    }
+    api.getStorageUsage.mockResolvedValue({ ...usage, nativeHistory: "isolated" })
+    api.enableNativeHistory.mockImplementation(async () => {
+      api.getStorageUsage.mockResolvedValue({ ...usage, nativeHistory: "enabled" })
+      return "enabled"
+    })
+    api.getLaunchTargets.mockResolvedValue({ platform: "macos", standaloneInstalled: true, standaloneVerified: true })
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole("button", { name: "Settings" }))
+    await user.click(screen.getByRole("button", { name: /Storage.*See what/ }))
+    await user.click(await screen.findByText("Details", { exact: true }))
+    expect(screen.queryByRole("button", { name: "Copy regular Codex history" })).not.toBeInTheDocument()
+
+    await user.click(screen.getByText("Shared local Codex history"))
+    await user.click(screen.getByRole("button", { name: "Set up shared local history" }))
+    await user.click(screen.getByRole("button", { name: "Share local chats" }))
+    await user.click(await screen.findByRole("button", { name: "Import regular Codex chats and projects" }))
+    expect(api.importRegularNativeHistory).toHaveBeenCalledOnce()
+    expect(await screen.findByText("Imported 2 chats and 1 project into shared local history.")).toBeVisible()
   })
 
   it.each([

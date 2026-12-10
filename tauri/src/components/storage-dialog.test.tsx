@@ -5,7 +5,7 @@ import { StorageDialog } from "./storage-dialog"
 
 function renderStorage(usage: StorageUsage, importT3?: () => Promise<void>) {
   const enable = vi.fn(async () => {})
-  render(<StorageDialog usage={usage} loading={false} error={null} importingDesktopHistory={null}
+  render(<StorageDialog usage={usage} loading={false} error={null}
     profiles={[]} onClose={vi.fn()} onRefresh={vi.fn()} onClear={vi.fn()} onDelete={vi.fn()}
     onBackup={vi.fn()} onMigrate={vi.fn()} onManageSharing={vi.fn()} onClearSharedChats={vi.fn()}
     onClearChats={vi.fn()} onEnableNativeHistory={enable} onImportAccountsIntoT3={importT3} />)

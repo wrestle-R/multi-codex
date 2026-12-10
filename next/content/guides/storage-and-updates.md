@@ -27,7 +27,7 @@ In **Profile storage → Shared local Codex history**, choose **Set up shared lo
 
 Open the destination account from Multi Codex, then choose the existing conversation. In a managed Codex terminal you can also run `codex resume <thread-id>`. Close the previous writer before continuing the same chat in another client. You can keep different threads open concurrently.
 
-The regular Codex app has its own local history. **Copy regular Codex chats to all saved accounts** imports its current chats and local projects into the managed catalog. Open the copied thread in the managed app for later account switches.
+The regular Codex app has its own local history. Choose **Import regular Codex chats and projects** to add its locally saved chats and projects to the shared history. Open the imported thread in the managed app to continue it under any of your saved accounts.
 
 Shared history is local to this computer. Each saved account keeps its own credentials and Codex configuration. Codex can filter a thread by workspace or model provider and can require the thread’s original provider to be configured. Account-bound remote attachments still depend on the selected account’s access.
 
@@ -40,8 +40,6 @@ The older VS Code shared-storage layout has its own conversation library. Return
 Open the storage total in the app's header. A profile's cache button removes its recognised disposable VS Code caches, crash reports and logs, plus Codex's `cache`, `.tmp`, `tmp` and `log` directories.
 
 Credentials, conversations, settings, skills, plugins and installed extensions are preserved. Desktop caches are not currently included in this allowlist. “Clean” means no recognised removable cache; it does not mean the profile uses no space.
-
-To bring regular Codex Desktop history into a managed account, close that profile’s sessions. Open **Profile storage**, expand the account’s **Details**, and select **Copy regular Codex history**. This adds local chats and projects to the selected profile. Regular Codex keeps its own copy, and each profile keeps its own login. Import again to copy new chats. Changes made to an existing chat stay in the copy where you made them.
 
 “In use” means its sessions must be closed before cleanup. Close that account's VS Code windows, Codex Desktop windows and Codex CLI sessions first.
 

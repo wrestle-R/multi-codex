@@ -63,7 +63,6 @@ import {
   getStorageUsage,
   enableNativeHistory,
   importCurrentProfile,
-  importDesktopHistory,
   importAccountsIntoT3,
   importRegularNativeHistory,
   installDesktopIntegration,
@@ -122,7 +121,6 @@ export default function App() {
   const [storageUsage, setStorageUsage] = useState<StorageUsage | null>(null)
   const [storageLoading, setStorageLoading] = useState(false)
   const [nativeHistoryBusy, setNativeHistoryBusy] = useState(false)
-  const [importingDesktopHistory, setImportingDesktopHistory] = useState<string | null>(null)
   const [storageError, setStorageError] = useState<string | null>(null)
   const [showStorage, setShowStorage] = useState(false)
   const [chatTarget, setChatTarget] = useState<{ profile: ProfileStorageUsage; scope: ChatScope } | null>(null)
@@ -572,24 +570,6 @@ export default function App() {
     }
   }
 
-  async function handleImportDesktopHistory(profile: ProfileStorageUsage) {
-    if (importingDesktopHistory) return
-    setImportingDesktopHistory(profile.id)
-    setStorageError(null)
-    setStorageNotice(null)
-    try {
-      const { chats, projects } = await importDesktopHistory(profile.id)
-      await refreshStorage()
-      setStorageNotice(chats || projects
-        ? `Copied ${chats} local chats and ${projects} projects into ${profile.name}.`
-        : `There are no new regular Codex chats or projects to copy into ${profile.name}.`)
-    } catch (error) {
-      setStorageError(error instanceof Error ? error.message : String(error))
-    } finally {
-      setImportingDesktopHistory(null)
-    }
-  }
-
   async function handleClearCache() {
     if (!cacheTarget || cacheBusy) return
     setCacheBusy(true)
@@ -806,7 +786,7 @@ export default function App() {
       {showStorage && !chatTarget && !backupTarget && !sharedStorageTarget ? (
         <StorageDialog
           usage={storageUsage}
-          loading={storageLoading || importingDesktopHistory !== null || nativeHistoryBusy}
+          loading={storageLoading || nativeHistoryBusy}
           onImportAccountsIntoT3={launchTargets?.t3ImportAvailable ? async () => {
             setNativeHistoryBusy(true)
             setStorageNotice(null)
@@ -828,9 +808,9 @@ export default function App() {
             setStorageNotice(null)
             setStorageError(null)
             try {
-              const result = await importRegularNativeHistory()
+              const { chats, projects } = await importRegularNativeHistory()
               await refreshStorage()
-              setStorageNotice(`Copied ${result.chats} chats and ${result.projects} projects into shared local history.`)
+              setStorageNotice(`Imported ${chats} ${chats === 1 ? "chat" : "chats"} and ${projects} ${projects === 1 ? "project" : "projects"} into shared local history.`)
             } catch (error) {
               setStorageError(error instanceof Error ? error.message : String(error))
             } finally {
@@ -853,8 +833,6 @@ export default function App() {
               setNativeHistoryBusy(false)
             }
           }}
-          importingDesktopHistory={importingDesktopHistory}
-          onImportDesktopHistory={launchTargets?.standaloneInstalled ? handleImportDesktopHistory : undefined}
           error={storageError}
           notice={storageNotice}
           profiles={profiles}
