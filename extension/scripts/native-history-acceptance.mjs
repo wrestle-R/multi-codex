@@ -1,9 +1,11 @@
 // Test the native thread ID and account used by each turn with disposable homes.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { localService, syntheticAuth } from '../tests/fixtures/local-service.mjs';
 
 const { JsonLines, RpcPeer, spawnExecutable, terminateExecutable } =
@@ -13,23 +15,19 @@ if (!engine) throw new Error('Set MULTI_CODEX_TEST_ENGINE to the native Codex ex
 const root = await realpath(await mkdtemp(join(tmpdir(), 'multi-codex-native-history-')));
 const fixture = await localService();
 const active = new Set();
+const runner = process.env.MULTI_CODEX_TEST_HISTORY_FIXTURE;
+const data = join(root, 'managed');
+const catalog = join(data, 'native-history');
+const workspace = join(root, 'workspace');
+const ids = { a: '019abb40-5d00-7000-8000-000000000001', b: '019abb40-5d00-7000-8000-000000000002' };
+const profileHome = account => join(data, 'profiles', ids[account], 'codex-home');
+const run = promisify(execFile);
 
-async function open(name, binary = engine) {
-  const home = join(root, name);
-  const history = process.argv.includes('--shared') ? join(root, 'shared') : home;
-  await mkdir(home);
-  await writeFile(join(home, 'auth.json'), JSON.stringify(syntheticAuth(`synthetic-account-${name}`)));
-  await writeFile(join(home, 'config.toml'), 'cli_auth_credentials_store = "file"\n' + fixture.config);
-  if (history !== home) {
-    for (const directory of ['sessions', 'archived_sessions', 'thread-writer-locks']) {
-      const shared = join(history, directory);
-      await mkdir(shared, { recursive: true });
-      await symlink(shared, join(home, directory), process.platform === 'win32' ? 'junction' : 'dir');
-    }
-  }
+async function open(name, binary = engine, history = profileHome(name)) {
+  const home = profileHome(name);
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(CODEX_|OPENAI_)/i.test(key)));
   const child = spawnExecutable(binary, ['app-server', '--stdio', '--disable', 'plugins'], {
-    cwd: root, env: { ...inherited, CODEX_HOME: home, CODEX_SQLITE_HOME: history },
+    cwd: workspace, env: { ...inherited, CODEX_HOME: home, CODEX_SQLITE_HOME: history },
   });
   child.stderr.resume();
   const lines = new JsonLines(child.stdout, child.stdin);
@@ -73,16 +71,38 @@ async function turn({ rpc, lines }, threadId, text) {
 }
 
 try {
+  const timestamp = '2026-11-24T01:02:03Z';
+  await mkdir(workspace);
+  for (const name of Object.keys(ids)) {
+    const home = profileHome(name);
+    await mkdir(home, { recursive: true });
+    await writeFile(join(home, 'auth.json'), JSON.stringify(syntheticAuth(`synthetic-account-${name}`)));
+    await writeFile(join(home, 'config.toml'), 'cli_auth_credentials_store = "file"\n' + fixture.config);
+  }
+  await writeFile(join(data, 'profiles.json'), JSON.stringify(Object.entries(ids).map(([name, id]) => ({
+    id, name, authMode: 'chatgpt', createdAt: timestamp, updatedAt: timestamp,
+  }))));
+  if (!runner && !process.argv.includes('--isolated-baseline'))
+    throw new Error('Set MULTI_CODEX_TEST_HISTORY_FIXTURE to the production setup fixture.');
+
   const first = await open('a');
-  const { thread } = await first.rpc.request('thread/start', { cwd: root, approvalPolicy: 'never', sandbox: 'read-only' });
+  const { thread } = await first.rpc.request('thread/start', { cwd: workspace, approvalPolicy: 'never', sandbox: 'read-only' });
   const threadId = thread.id;
   await turn(first, threadId, 'First turn belongs to account A.');
   const original = (await first.rpc.request('thread/read', { threadId, includeTurns: true })).thread;
   assert.equal(original.turns.length, 1);
   await close(first);
 
-  const second = await open('b', process.env.MULTI_CODEX_TEST_PEER_ENGINE);
-  const visible = await second.rpc.request('thread/list', { cwd: root });
+  if (runner) {
+    await run(runner, [root], { timeout: 45_000 });
+    await run(runner, [root], { timeout: 45_000 });
+    await assert.rejects(access(join(catalog, 'auth.json')), { code: 'ENOENT' });
+    assert.equal(JSON.parse(await readFile(join(profileHome('a'), 'auth.json'))).tokens.account_id, 'synthetic-account-a');
+    assert.equal(JSON.parse(await readFile(join(profileHome('b'), 'auth.json'))).tokens.account_id, 'synthetic-account-b');
+  }
+
+  const second = await open('b', process.env.MULTI_CODEX_TEST_PEER_ENGINE, runner ? catalog : undefined);
+  const visible = await second.rpc.request('thread/list', { cwd: workspace });
   assert.ok(visible.data.some(row => row.id === threadId), 'The original native thread is missing from account B history.');
   const resumed = (await second.rpc.request('thread/resume', { threadId })).thread;
   assert.equal(resumed.id, threadId);
