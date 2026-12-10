@@ -130,6 +130,21 @@ try {
   assert.equal(events.find(event => event.type === 'thread.started')?.thread_id, threadId);
   assert.ok(events.some(event => event.type === 'turn.completed'));
 
+  const lifecycle = await open('a', engine, catalog);
+  const fromCli = (await lifecycle.rpc.request('thread/read', { threadId, includeTurns: true })).thread;
+  assert.equal(fromCli.turns.length, 3);
+  await lifecycle.rpc.request('thread/name/set', { threadId, name: 'Shared continuation fixture' });
+  await lifecycle.rpc.request('thread/archive', { threadId });
+  await close(lifecycle);
+
+  const archivePeer = await open('b', process.env.MULTI_CODEX_TEST_PEER_ENGINE, catalog);
+  const archived = await archivePeer.rpc.request('thread/list', { cwd: workspace, archived: true });
+  assert.ok(archived.data.some(row => row.id === threadId && row.name === 'Shared continuation fixture'));
+  const current = await archivePeer.rpc.request('thread/list', { cwd: workspace, archived: false });
+  assert.ok(current.data.every(row => row.id !== threadId));
+  await archivePeer.rpc.request('thread/unarchive', { threadId });
+  await close(archivePeer);
+
   assert.deepEqual(fixture.requests.filter(request => /responses(?:\?|$)/.test(request.path)).map(request => request.account),
     ['synthetic-account-a', 'synthetic-account-b', 'synthetic-account-a']);
   console.log('Native history lists and resumes the original thread under account B.');
