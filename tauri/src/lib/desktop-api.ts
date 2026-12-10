@@ -380,6 +380,11 @@ export async function clearSharedChats(token: string): Promise<{ deletedCount: n
   return invoke("clear_shared_chats", { token })
 }
 
+export async function importRegularNativeHistory(): Promise<{ chats: number; projects: number }> {
+  if (!isTauri) throw new Error("Shared native history requires the installed desktop app.")
+  return invoke("import_regular_native_history")
+}
+
 export async function enableNativeHistory(): Promise<import("./types").NativeHistoryStatus> {
   if (!isTauri) throw new Error("Shared native history requires the installed desktop app.")
   return invoke("enable_native_history")

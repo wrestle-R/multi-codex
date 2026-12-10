@@ -19,13 +19,14 @@ interface StorageDialogProps {
   importingDesktopHistory: string | null
   onManageSharing: () => void
   onEnableNativeHistory?: () => Promise<void>
+  onImportRegularNativeHistory?: () => Promise<void>
   onClearSharedChats: (scope: ChatScope) => void
   onClearChats: (profile: ProfileStorageUsage, scope: ChatScope) => void
   notice?: string | null
   profiles: Profile[]
 }
 
-export function StorageDialog({ usage, loading, error, onClose, onRefresh, onClear, onDelete, onClearChats, onBackup, onMigrate, onClearSharedChats, onManageSharing, onEnableNativeHistory, onImportDesktopHistory, importingDesktopHistory, notice, profiles }: StorageDialogProps) {
+export function StorageDialog({ usage, loading, error, onClose, onRefresh, onClear, onDelete, onClearChats, onBackup, onMigrate, onClearSharedChats, onManageSharing, onEnableNativeHistory, onImportRegularNativeHistory, onImportDesktopHistory, importingDesktopHistory, notice, profiles }: StorageDialogProps) {
   const titleId = useId()
   const dialogRef = useDialogFocus(onClose, false)
   const [confirmHistory, setConfirmHistory] = useState(false)
@@ -116,7 +117,14 @@ export function StorageDialog({ usage, loading, error, onClose, onRefresh, onCle
               <details className="storage-advanced">
                 <summary>Shared local Codex history</summary>
                 {nativeHistory === "enabled" ? (
-                  <p className="storage-chat-help">Saved accounts use the same local Codex threads. {formatStorage(usage.nativeHistoryBytes ?? 0)} on disk.</p>
+                  <>
+                    <p className="storage-chat-help">Saved accounts use the same local Codex threads. {formatStorage(usage.nativeHistoryBytes ?? 0)} on disk.</p>
+                    {onImportRegularNativeHistory ? (
+                      <button className="button secondary" type="button" disabled={loading || usage.profiles.some(profile => profile.running)} onClick={() => void onImportRegularNativeHistory()}>
+                        Copy regular Codex chats to all saved accounts
+                      </button>
+                    ) : null}
+                  </>
                 ) : (
                   <>
                     <p className="storage-chat-help">Every saved account can open and continue the same local Codex threads. Your logins stay private and the original chat folders are retained.</p>

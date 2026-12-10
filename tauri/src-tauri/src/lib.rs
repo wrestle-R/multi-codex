@@ -48,9 +48,6 @@ mod desktop_history;
 #[cfg(not(test))]
 use multi_codex_core::native_history;
 #[cfg(test)]
-#[path = "../../../cli/crates/core/src/native_history.rs"]
-mod native_history;
-#[cfg(test)]
 #[path = "../../../cli/crates/core/src/extension_accounts.rs"]
 mod extension_accounts;
 #[cfg(target_os = "linux")]
@@ -60,6 +57,9 @@ mod linux_desktops;
 #[cfg(test)]
 #[path = "../../../cli/crates/core/src/managed_files.rs"]
 mod managed_files;
+#[cfg(test)]
+#[path = "../../../cli/crates/core/src/native_history.rs"]
+mod native_history;
 #[cfg(test)]
 #[path = "../../../cli/crates/core/src/shared_chat_leases.rs"]
 mod shared_chat_leases;
@@ -264,7 +264,19 @@ async fn list_workspace_directories(path: String) -> Result<WorkspaceDirectoryLi
 }
 
 #[tauri::command]
-async fn enable_native_history(state: tauri::State<'_, AppState>) -> Result<native_history::Status, String> {
+async fn import_regular_native_history(
+    state: tauri::State<'_, AppState>,
+) -> Result<profiles::DesktopHistoryImport, String> {
+    let service = state.service.clone();
+    tauri::async_runtime::spawn_blocking(move || service.import_regular_native_history())
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn enable_native_history(
+    state: tauri::State<'_, AppState>,
+) -> Result<native_history::Status, String> {
     let service = state.service.clone();
     tauri::async_runtime::spawn_blocking(move || service.enable_native_history())
         .await
@@ -1115,6 +1127,7 @@ pub fn run() {
             preview_profile_migration,
             prepare_shared_extensions,
             enable_native_history,
+            import_regular_native_history,
             set_shared_storage_enabled,
             get_shared_storage_queue,
             migrate_profile_shared_storage,

@@ -64,6 +64,7 @@ import {
   enableNativeHistory,
   importCurrentProfile,
   importDesktopHistory,
+  importRegularNativeHistory,
   installDesktopIntegration,
   launchProfile,
   launchCliProfile,
@@ -805,6 +806,20 @@ export default function App() {
         <StorageDialog
           usage={storageUsage}
           loading={storageLoading || importingDesktopHistory !== null || nativeHistoryBusy}
+          onImportRegularNativeHistory={async () => {
+            setNativeHistoryBusy(true)
+            setStorageNotice(null)
+            setStorageError(null)
+            try {
+              const result = await importRegularNativeHistory()
+              await refreshStorage()
+              setStorageNotice(`Copied ${result.chats} chats and ${result.projects} projects into shared local history.`)
+            } catch (error) {
+              setStorageError(error instanceof Error ? error.message : String(error))
+            } finally {
+              setNativeHistoryBusy(false)
+            }
+          }}
           onEnableNativeHistory={async () => {
             setNativeHistoryBusy(true)
             setStorageNotice(null)

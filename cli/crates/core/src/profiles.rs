@@ -624,7 +624,10 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         }
         let homes = profiles
             .iter()
-            .map(|profile| self.profile_paths(&profile.id).map(|paths| paths.codex_home))
+            .map(|profile| {
+                self.profile_paths(&profile.id)
+                    .map(|paths| paths.codex_home)
+            })
             .collect::<Result<Vec<_>>>()?;
         crate::native_history::enable(&self.data_root, &homes, || {
             self.require_all_native_clients_closed(&profiles)
@@ -1240,7 +1243,8 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         let size_if_present = |path: PathBuf| -> Result<u64> { Ok(inventory.under(&path)) };
         let shared_extensions_bytes = size_if_present(self.data_root.join("shared-vscode"))?;
         let shared_chats_bytes = size_if_present(self.data_root.join("shared-chats"))?;
-        let native_history_bytes = size_if_present(self.data_root.join(crate::native_history::DIRECTORY))?;
+        let native_history_bytes =
+            size_if_present(self.data_root.join(crate::native_history::DIRECTORY))?;
         let migration_bytes = size_if_present(self.data_root.join("migrations"))?;
         let backups = self
             .data_root
