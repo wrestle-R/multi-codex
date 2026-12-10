@@ -1,0 +1,89 @@
+name: Native Codex history
+
+on:
+  push:
+    paths:
+      - 'cli/crates/**'
+      - 'extension/src/**'
+      - 'extension/scripts/native-history-acceptance.mjs'
+      - '.github/workflows/native-history.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-history-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  continuation:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            editor-platform: linux-x64
+          - os: macos-26
+            editor-platform: darwin-arm64
+          - os: windows-2025
+            editor-platform: win32-x64
+    name: Native continuation on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: cli
+      - name: Test production storage and launch routing
+        run: |
+          cargo test --locked --manifest-path cli/Cargo.toml -p multi-codex-core --lib native_history
+          cargo build --locked --manifest-path cli/Cargo.toml -p multi-codex-core --example native-history-fixture
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cargo test --locked --manifest-path cli/Cargo.toml -p multi-codex-core --lib powershell_command_round_trips
+          fi
+      - name: Build and test the extension bridge
+        working-directory: extension
+        run: |
+          npm ci
+          npm test
+      - name: Install the native CLI and official editor engine
+        env:
+          EDITOR_PLATFORM: ${{ matrix.editor-platform }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/codex-cli" @openai/codex@0.175.0
+          curl --fail --location --retry 3 --retry-all-errors --max-time 300 \
+            "https://openai.gallery.vsassets.io/_apis/public/gallery/publisher/openai/extension/chatgpt/26.1120.41243/assetbyname/Microsoft.VisualStudio.Services.VSIXPackage?targetPlatform=$EDITOR_PLATFORM" \
+            -o "$RUNNER_TEMP/codex.vsix"
+          python -m zipfile -e "$RUNNER_TEMP/codex.vsix" "$RUNNER_TEMP/official-editor"
+          python - <<'PY'
+          import os, pathlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          name = "codex.exe" if os.name == "nt" else "codex"
+          cli = next(p for p in (root / "codex-cli/node_modules/@openai").rglob(name) if p.is_file())
+          editor = next(p for p in (root / "official-editor/extension/bin").rglob(name) if p.is_file())
+          if os.name != "nt":
+              editor.chmod(0o755)
+          probe = pathlib.Path.cwd() / "cli/target/debug/examples/native-history-fixture"
+          if os.name == "nt":
+              probe = probe.with_suffix(".exe")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              for key, path in {
+                  "MULTI_CODEX_TEST_ENGINE": cli,
+                  "MULTI_CODEX_TEST_PEER_ENGINE": editor,
+                  "MULTI_CODEX_TEST_HISTORY_FIXTURE": probe,
+              }.items():
+                  print(f"{key}={path}", file=env)
+          PY
+      - name: Resume the same thread across the CLI and official VS Code engine
+        run: node extension/scripts/native-history-acceptance.mjs
