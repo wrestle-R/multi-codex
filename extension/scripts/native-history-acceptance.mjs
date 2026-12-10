@@ -5,6 +5,8 @@ import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { localService, syntheticAuth } from '../tests/fixtures/local-service.mjs';
 
@@ -46,9 +48,30 @@ async function open(name, binary = engine, history = profileHome(name)) {
 }
 
 async function close(backend) {
-  backend.rpc.close();
-  await terminateExecutable(backend.child);
+  const { child, rpc } = backend;
+  rpc.close();
+  if (child.exitCode === null && child.signalCode === null) {
+    const exited = once(child, 'exit');
+    child.stdin.end();
+    await Promise.race([exited, delay(3000, undefined, { ref: false })]);
+  }
+  await terminateExecutable(child);
   active.delete(backend);
+}
+
+async function enableHistory() {
+  const deadline = Date.now() + 10_000;
+  for (;;) {
+    try {
+      await run(runner, [root], { timeout: 45_000 });
+      return;
+    } catch (error) {
+      // An engine child can exit immediately after its owner. Keep the
+      // production running-client guard in place while waiting for it.
+      if (!error.stderr?.includes('Close all managed Codex') || Date.now() >= deadline) throw error;
+      await delay(200);
+    }
+  }
 }
 
 async function turn({ rpc, lines }, threadId, text) {
@@ -97,8 +120,8 @@ try {
   await close(first);
 
   if (runner) {
-    await run(runner, [root], { timeout: 45_000 });
-    await run(runner, [root], { timeout: 45_000 });
+    await enableHistory();
+    await enableHistory();
     await assert.rejects(access(join(catalog, 'auth.json')), { code: 'ENOENT' });
     assert.equal(JSON.parse(await readFile(join(profileHome('a'), 'auth.json'))).tokens.account_id, 'synthetic-account-a');
     assert.equal(JSON.parse(await readFile(join(profileHome('b'), 'auth.json'))).tokens.account_id, 'synthetic-account-b');
