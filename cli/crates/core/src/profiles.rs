@@ -125,6 +125,8 @@ pub struct StorageUsage {
     pub profiles: Vec<ProfileStorageUsage>,
     pub shared_extensions_bytes: u64,
     pub shared_chats_bytes: u64,
+    pub native_history_bytes: u64,
+    pub native_history: crate::native_history::Status,
     pub migration_bytes: u64,
     pub backup_bytes: u64,
 }
@@ -1224,6 +1226,7 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         let size_if_present = |path: PathBuf| -> Result<u64> { Ok(inventory.under(&path)) };
         let shared_extensions_bytes = size_if_present(self.data_root.join("shared-vscode"))?;
         let shared_chats_bytes = size_if_present(self.data_root.join("shared-chats"))?;
+        let native_history_bytes = size_if_present(self.data_root.join(crate::native_history::DIRECTORY))?;
         let migration_bytes = size_if_present(self.data_root.join("migrations"))?;
         let backups = self
             .data_root
@@ -1244,10 +1247,13 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
                 .saturating_sub(profile_bytes)
                 .saturating_sub(shared_extensions_bytes)
                 .saturating_sub(shared_chats_bytes)
+                .saturating_sub(native_history_bytes)
                 .saturating_sub(migration_bytes),
             profiles,
             shared_extensions_bytes,
             shared_chats_bytes,
+            native_history_bytes,
+            native_history: self.native_history_status()?,
             migration_bytes,
             backup_bytes,
         })

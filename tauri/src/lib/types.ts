@@ -85,6 +85,8 @@ export interface UpdateProgress {
   version: string | null
 }
 
+export type NativeHistoryStatus = "isolated" | "preparing" | "enabled"
+
 export interface StorageUsage {
   bytes: number
   reclaimableBytes: number
@@ -92,6 +94,8 @@ export interface StorageUsage {
   profiles: ProfileStorageUsage[]
   sharedExtensionsBytes?: number
   sharedChatsBytes?: number
+  nativeHistoryBytes?: number
+  nativeHistory?: NativeHistoryStatus
   migrationBytes?: number
   backupBytes?: number
 }

@@ -264,11 +264,6 @@ async fn list_workspace_directories(path: String) -> Result<WorkspaceDirectoryLi
 }
 
 #[tauri::command]
-fn get_native_history_status(state: tauri::State<'_, AppState>) -> Result<native_history::Status, String> {
-    state.service.native_history_status()
-}
-
-#[tauri::command]
 async fn enable_native_history(state: tauri::State<'_, AppState>) -> Result<native_history::Status, String> {
     let service = state.service.clone();
     tauri::async_runtime::spawn_blocking(move || service.enable_native_history())
@@ -1119,7 +1114,6 @@ pub fn run() {
             get_storage_usage,
             preview_profile_migration,
             prepare_shared_extensions,
-            get_native_history_status,
             enable_native_history,
             set_shared_storage_enabled,
             get_shared_storage_queue,
