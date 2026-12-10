@@ -496,11 +496,27 @@ pub fn run(cli: &mut Cli, stop: &Arc<AtomicBool>) -> Result<()> {
                     Ok(json!({"reclaimedBytes":service.clear_profile_cache(&p.metadata.id)?}))
                 })?
             }
-            Some(Storage::History { command: History::Status }) => {
+            Some(Storage::History {
+                command: History::Status,
+            }) => {
                 json!({"nativeHistory":service.native_history_status()?})
             }
-            Some(Storage::History { command: History::Enable { yes } }) => {
-                confirm(yes, "Make local managed chats accessible from every saved account?")?;
+            Some(Storage::History {
+                command: History::ImportRegular { yes },
+            }) => {
+                confirm(
+                    yes,
+                    "Copy regular Codex chats into the catalog visible to all saved accounts?",
+                )?;
+                value(service.import_regular_native_history()?)?
+            }
+            Some(Storage::History {
+                command: History::Enable { yes },
+            }) => {
+                confirm(
+                    yes,
+                    "Make local managed chats accessible from every saved account?",
+                )?;
                 json!({"nativeHistory":service.enable_native_history()?})
             }
             Some(Storage::Chats { command }) => chat_command(&service, command)?,

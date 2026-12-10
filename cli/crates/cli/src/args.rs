@@ -204,6 +204,11 @@ pub enum Storage {
 #[derive(Subcommand, Debug)]
 pub enum History {
     Status,
+    /// Copy regular Codex history and local projects into the shared catalog
+    ImportRegular {
+        #[arg(long)]
+        yes: bool,
+    },
     Enable {
         #[arg(long)]
         yes: bool,
