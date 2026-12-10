@@ -61,6 +61,7 @@ import {
   launchT3Profile,
   saveExecutableSettings,
   getStorageUsage,
+  enableNativeHistory,
   importCurrentProfile,
   importDesktopHistory,
   installDesktopIntegration,
@@ -118,6 +119,7 @@ export default function App() {
   const [integrationError, setIntegrationError] = useState<string | null>(null)
   const [storageUsage, setStorageUsage] = useState<StorageUsage | null>(null)
   const [storageLoading, setStorageLoading] = useState(false)
+  const [nativeHistoryBusy, setNativeHistoryBusy] = useState(false)
   const [importingDesktopHistory, setImportingDesktopHistory] = useState<string | null>(null)
   const [storageError, setStorageError] = useState<string | null>(null)
   const [showStorage, setShowStorage] = useState(false)
@@ -802,7 +804,23 @@ export default function App() {
       {showStorage && !chatTarget && !backupTarget && !sharedStorageTarget ? (
         <StorageDialog
           usage={storageUsage}
-          loading={storageLoading || importingDesktopHistory !== null}
+          loading={storageLoading || importingDesktopHistory !== null || nativeHistoryBusy}
+          onEnableNativeHistory={async () => {
+            setNativeHistoryBusy(true)
+            setStorageNotice(null)
+            setStorageError(null)
+            try {
+              await enableNativeHistory()
+              await refreshStorage()
+              setStorageNotice("Shared local Codex history is enabled.")
+            } catch (error) {
+              const message = typeof error === "string" ? error : error instanceof Error ? error.message : "Shared history setup failed."
+              await refreshStorage()
+              setStorageError(message)
+            } finally {
+              setNativeHistoryBusy(false)
+            }
+          }}
           importingDesktopHistory={importingDesktopHistory}
           onImportDesktopHistory={launchTargets?.standaloneInstalled ? handleImportDesktopHistory : undefined}
           error={storageError}

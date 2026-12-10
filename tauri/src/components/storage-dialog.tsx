@@ -1,6 +1,6 @@
 import { Delete02Icon, Refresh01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { useId } from "react"
+import { useId, useState } from "react"
 import type { ChatScope, Profile, ProfileStorageUsage, StorageUsage } from "../lib/types"
 import { formatStorage } from "../lib/formatters"
 import { useDialogFocus } from "./use-dialog-focus"
@@ -18,15 +18,19 @@ interface StorageDialogProps {
   onImportDesktopHistory?: (profile: ProfileStorageUsage) => void
   importingDesktopHistory: string | null
   onManageSharing: () => void
+  onEnableNativeHistory?: () => Promise<void>
   onClearSharedChats: (scope: ChatScope) => void
   onClearChats: (profile: ProfileStorageUsage, scope: ChatScope) => void
   notice?: string | null
   profiles: Profile[]
 }
 
-export function StorageDialog({ usage, loading, error, onClose, onRefresh, onClear, onDelete, onClearChats, onBackup, onMigrate, onClearSharedChats, onManageSharing, onImportDesktopHistory, importingDesktopHistory, notice, profiles }: StorageDialogProps) {
+export function StorageDialog({ usage, loading, error, onClose, onRefresh, onClear, onDelete, onClearChats, onBackup, onMigrate, onClearSharedChats, onManageSharing, onEnableNativeHistory, onImportDesktopHistory, importingDesktopHistory, notice, profiles }: StorageDialogProps) {
   const titleId = useId()
   const dialogRef = useDialogFocus(onClose, false)
+  const [confirmHistory, setConfirmHistory] = useState(false)
+  const nativeHistory = usage?.nativeHistory ?? "isolated"
+  const historyConfigured = nativeHistory !== "isolated"
 
   return (
     <div className="dialog-layer" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
@@ -80,7 +84,7 @@ export function StorageDialog({ usage, loading, error, onClose, onRefresh, onCle
                       {item.privateCatalogBytes ? <div><dt>Private tools and registry</dt><dd>{formatStorage(item.privateCatalogBytes)}</dd></div> : null}
                       {item.privateRuntimeBytes ? <div><dt>Working copies</dt><dd>{formatStorage(item.privateRuntimeBytes)}</dd></div> : null}
                     </dl> : null}
-                    {onImportDesktopHistory ? (
+                    {onImportDesktopHistory && !historyConfigured ? (
                       <>
                         <p className="storage-chat-help">Copy local chats and projects from regular Codex into this profile. Close its sessions first.</p>
                         <button
@@ -96,9 +100,9 @@ export function StorageDialog({ usage, loading, error, onClose, onRefresh, onCle
                     <p className="storage-chat-help">{item.layout === "shared" ? "Profile cleanup affects its retained private histories. Shared conversations remain in the shared library." : "Chat cleanup removes local conversations and their history records. Your account and installed tools are kept."}</p>
                     <div className="storage-chat-actions">
                       <button className="button secondary" type="button" disabled={loading} aria-label={`Back up ${item.name}`} onClick={() => onBackup(item)}>Back up profile</button>
-                      <button className="button secondary" type="button" disabled={loading || item.running} onClick={() => onMigrate(item)}>{item.layout === "shared" ? "Shared storage and recovery" : item.layout === "needsRecovery" || item.layout === "needsRestore" ? "Recover interrupted migration" : "Set up shared storage"}</button>
-                      <button className="button secondary" type="button" disabled={item.running || loading} aria-label={`Clear chats older than 30 days for ${item.name}`} onClick={() => onClearChats(item, "olderThan30Days")}>Clear chats older than 30 days</button>
-                      <button className="button secondary danger-button" type="button" disabled={item.running || loading} aria-label={`Clear all chats for ${item.name}`} onClick={() => onClearChats(item, "all")}>Clear all chats</button>
+                      <button className="button secondary" type="button" disabled={loading || item.running || historyConfigured} onClick={() => onMigrate(item)}>{item.layout === "shared" ? "Shared storage and recovery" : item.layout === "needsRecovery" || item.layout === "needsRestore" ? "Recover interrupted migration" : "Set up shared storage"}</button>
+                      <button className="button secondary" type="button" disabled={item.running || loading || historyConfigured} aria-label={`Clear chats older than 30 days for ${item.name}`} onClick={() => onClearChats(item, "olderThan30Days")}>Clear chats older than 30 days</button>
+                      <button className="button secondary danger-button" type="button" disabled={item.running || loading || historyConfigured} aria-label={`Clear all chats for ${item.name}`} onClick={() => onClearChats(item, "all")}>Clear all chats</button>
                     </div>
                     <button className="icon-button danger-button" type="button" disabled={!profile} aria-label={`Delete ${item.name} from storage`} onClick={() => profile && onDelete(profile)}>
                       <HugeiconsIcon icon={Delete02Icon} size={18} strokeWidth={1.8} />
@@ -108,6 +112,30 @@ export function StorageDialog({ usage, loading, error, onClose, onRefresh, onCle
                 </article>
               )
             })}
+            {onEnableNativeHistory ? (
+              <details className="storage-advanced">
+                <summary>Shared local Codex history</summary>
+                {nativeHistory === "enabled" ? (
+                  <p className="storage-chat-help">Saved accounts use the same local Codex threads. {formatStorage(usage.nativeHistoryBytes ?? 0)} on disk.</p>
+                ) : (
+                  <>
+                    <p className="storage-chat-help">Every saved account can open and continue the same local Codex threads. Your logins stay private and the original chat folders are retained.</p>
+                    {nativeHistory === "preparing" ? <p className="storage-chat-help">Setup was interrupted. Close managed clients and retry.</p> : null}
+                    <div className="storage-chat-actions">
+                      {confirmHistory ? (
+                        <>
+                          <button className="button secondary" type="button" disabled={loading} onClick={() => setConfirmHistory(false)}>Cancel</button>
+                          <button className="button primary" type="button" disabled={loading || usage.profiles.some(profile => profile.running)} onClick={() => void onEnableNativeHistory()}>Share local chats</button>
+                        </>
+                      ) : (
+                        <button className="button secondary" type="button" disabled={loading} onClick={() => setConfirmHistory(true)}>{nativeHistory === "preparing" ? "Retry shared history setup" : "Set up shared local history"}</button>
+                      )}
+                    </div>
+                    {confirmHistory ? <p className="storage-chat-help">Close all managed clients before continuing. This applies to all saved accounts on this computer.</p> : null}
+                  </>
+                )}
+              </details>
+            ) : null}
             <details className="storage-advanced">
               <summary>Shared files and advanced options</summary>
               <dl className="storage-breakdown">
