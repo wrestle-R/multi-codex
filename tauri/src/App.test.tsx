@@ -43,6 +43,7 @@ const api = vi.hoisted(() => ({
   getLaunchTargets: vi.fn(),
   getTerminalOptions: vi.fn(),
   getStorageUsage: vi.fn(),
+  getSharedStorageQueue: vi.fn(),
   enableNativeHistory: vi.fn(),
   importRegularNativeHistory: vi.fn(),
   installDesktopIntegration: vi.fn(),
@@ -534,6 +535,36 @@ describe("Multi Codex", () => {
     await user.click(await screen.findByRole("button", { name: "Import regular Codex chats and projects" }))
     expect(api.importRegularNativeHistory).toHaveBeenCalledOnce()
     expect(await screen.findByText("Imported 2 chats and 1 project into shared local history.")).toBeVisible()
+  })
+
+  it("groups legacy VS Code storage and keeps profile repair and restore reachable", async () => {
+    api.getStorageUsage.mockResolvedValue({
+      bytes: 500, reclaimableBytes: 100, otherBytes: 0,
+      profiles: [{ id: profile.id, name: profile.name, bytes: 500, reclaimableBytes: 100, running: false, layout: "shared" }],
+    })
+    api.getSharedStorageQueue.mockResolvedValueOnce({ enabled: false, profiles: {} })
+    api.previewProfileMigration.mockResolvedValueOnce({ running: false, externalLinks: [], snapshot: { state: "verified" } })
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole("button", { name: "Settings" }))
+    await user.click(screen.getByRole("button", { name: /Storage.*See what/ }))
+    const profileSummary = await screen.findByText("Details", { exact: true })
+    await user.click(profileSummary)
+    expect(within(profileSummary.parentElement!).queryByRole("button", { name: /Shared storage and recovery/ })).not.toBeInTheDocument()
+    const advanced = screen.getByText("Shared files and advanced options")
+    await user.click(advanced)
+    const legacySummary = within(advanced.parentElement!).getByText("Legacy VS Code storage")
+    const legacy = legacySummary.parentElement!
+    expect(legacy).not.toHaveAttribute("open")
+    await user.click(legacySummary)
+    expect(legacy).toHaveAttribute("open")
+    await user.click(within(legacy).getByRole("button", { name: "Manage sharing" }))
+    const queue = await screen.findByRole("dialog", { name: "Set up all accounts" })
+    await user.click(within(queue).getByRole("button", { name: "Close" }))
+    await user.click(within(legacy).getByRole("button", { name: "Shared storage and recovery for Personal" }))
+    const recovery = await screen.findByRole("dialog", { name: "Recover the original layout" })
+    await waitFor(() => expect(within(recovery).getByRole("button", { name: "Repair shared storage" })).toBeEnabled())
+    expect(within(recovery).getByRole("button", { name: "Restore backup" })).toBeEnabled()
   })
 
   it.each([

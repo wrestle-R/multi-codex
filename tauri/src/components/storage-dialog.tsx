@@ -88,7 +88,6 @@ export function StorageDialog({ usage, loading, error, onClose, onRefresh, onCle
                     <p className="storage-chat-help">{item.layout === "shared" ? "Profile cleanup affects its retained private histories. Shared conversations remain in the shared library." : "Chat cleanup removes local conversations and their history records. Your account and installed tools are kept."}</p>
                     <div className="storage-chat-actions">
                       <button className="button secondary" type="button" disabled={loading} aria-label={`Back up ${item.name}`} onClick={() => onBackup(item)}>Back up profile</button>
-                      <button className="button secondary" type="button" disabled={loading || item.running || historyConfigured} onClick={() => onMigrate(item)}>{item.layout === "shared" ? "Shared storage and recovery" : item.layout === "needsRecovery" || item.layout === "needsRestore" ? "Recover interrupted migration" : "Set up shared storage"}</button>
                       <button className="button secondary" type="button" disabled={item.running || loading || historyConfigured} aria-label={`Clear chats older than 30 days for ${item.name}`} onClick={() => onClearChats(item, "olderThan30Days")}>Clear chats older than 30 days</button>
                       <button className="button secondary danger-button" type="button" disabled={item.running || loading || historyConfigured} aria-label={`Clear all chats for ${item.name}`} onClick={() => onClearChats(item, "all")}>Clear all chats</button>
                     </div>
@@ -170,11 +169,29 @@ export function StorageDialog({ usage, loading, error, onClose, onRefresh, onCle
               </dl>
               <p className="storage-chat-help">Shared files are counted once. Account rows show private disk space. Active accounts must close before cache cleanup.</p>
               <div className="storage-chat-actions">
-                <button className="button secondary" disabled={loading} onClick={onManageSharing}>Manage sharing</button>
                 <button className="button secondary" disabled={loading} onClick={() => onClearSharedChats("olderThan30Days")}>Clear shared chats older than 30 days</button>
                 <button className="button secondary danger-button" disabled={loading} onClick={() => onClearSharedChats("all")}>Clear all shared chats</button>
               </div>
               <p className="storage-chat-help">Shared chat deletion affects every saved account.</p>
+              <details className="storage-advanced">
+                <summary>Legacy VS Code storage</summary>
+                <p className="storage-chat-help">Manage shared VS Code packages or recover a profile using the older layout.</p>
+                <div className="storage-chat-actions">
+                  <button className="button secondary" type="button" disabled={loading} onClick={onManageSharing}>Manage sharing</button>
+                </div>
+                {usage.profiles.map((item) => {
+                  const action = item.layout === "shared" ? "Shared storage and recovery"
+                    : item.layout === "needsRecovery" || item.layout === "needsRestore" ? "Recover interrupted migration"
+                    : "Set up shared storage"
+                  return (
+                    <div className="storage-chat-actions storage-legacy-profile" key={item.id}>
+                      <span>{item.name}</span>
+                      <button className="button secondary" type="button" disabled={loading || item.running || historyConfigured}
+                        aria-label={`${action} for ${item.name}`} onClick={() => onMigrate(item)}>{action}</button>
+                    </div>
+                  )
+                })}
+              </details>
             </details>
           </div>
         ) : null}

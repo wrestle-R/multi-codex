@@ -585,6 +585,8 @@ footer { padding: 1.3rem 0 0.3rem; color: var(--muted-foreground); font-size: 0.
 .storage-row-details summary, .storage-advanced summary { color: var(--muted-foreground); cursor: pointer; font-size: .78rem; }
 .storage-row-details .danger-button { margin-top: .65rem; }
 .storage-advanced { padding: 1.1rem 0 .3rem; }
+.storage-legacy-profile { align-items: center; justify-content: space-between; margin-top: .55rem; font-size: .78rem; }
+.storage-legacy-profile span { min-width: 0; overflow-wrap: anywhere; }
 .storage-dialog { max-width: 42rem; }
 @media (max-width: 600px) {
   .storage-row { grid-template-columns: minmax(0, 1fr) auto; gap: .45rem .8rem; }

@@ -33,7 +33,7 @@ Shared history is local to this computer. Each saved account keeps its own crede
 
 If two histories have different transcripts for the same thread ID, setup keeps both originals and reports the conflict. Settle that conflict before retrying. If setup is interrupted after it starts attaching profiles, close the managed clients again and select **Retry shared history setup**.
 
-The older VS Code shared-storage layout has its own conversation library. Return its profiles to the original layout before enabling shared native history. Library-only revisions remain in that library. The launcher provides no toggle back to private mode and disables per-account chat deletion and private backup restore while shared native history is enabled.
+The older VS Code shared-storage layout has its own conversation library. To repair, restore, or return a profile to its original layout, open **Profile storage → Shared files and advanced options → Legacy VS Code storage**. Return profiles using that layout to the original layout before enabling shared native history. Library-only revisions remain in that library. The launcher provides no toggle back to private mode and disables per-account chat deletion and private backup restore while shared native history is enabled.
 
 ## Clear disposable cache
 
