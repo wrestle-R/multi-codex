@@ -595,6 +595,31 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         Ok(())
     }
 
+    pub fn native_history_status(&self) -> Result<crate::native_history::Status> {
+        crate::native_history::status(&self.data_root)
+    }
+
+    pub fn enable_native_history(&self) -> Result<crate::native_history::Status> {
+        let _write_lock = self.metadata_write_lock()?;
+        let profiles = self.load_metadata()?;
+        let homes = profiles
+            .iter()
+            .map(|profile| self.profile_paths(&profile.id).map(|paths| paths.codex_home))
+            .collect::<Result<Vec<_>>>()?;
+        let check_closed = || {
+            for profile in &profiles {
+                let id = &profile.id;
+                crate::profile_restore::ensure_ready(&self.data_root, id)?;
+                if self.is_running(id)? {
+                    return Err("Close all managed Codex, VS Code, and T3 Code sessions before enabling shared native history.".into());
+                }
+            }
+            Ok(())
+        };
+        crate::native_history::enable(&self.data_root, &homes, check_closed)?;
+        self.native_history_status()
+    }
+
     pub fn launch_cli_profile(&self, id: &str, workspace: &Path) -> Result<()> {
         self.launch_cli_profile_with_terminal(id, workspace, crate::settings::load()?.cli_terminal)
     }
