@@ -155,3 +155,40 @@ pub fn launch_history(root: &Path, home: &Path) -> Result<Option<PathBuf>> {
     link_directories(root, &root.join(DIRECTORY), home, false)?;
     Ok(Some(history))
 }
+
+/// Called with the account metadata lock held and all managed clients stopped.
+pub fn enable(root: &Path, homes: &[PathBuf], check_closed: impl Fn() -> Result<()>) -> Result<()> {
+    if status(root)? == Status::Enabled {
+        return Ok(());
+    }
+    check_closed()?;
+    let history = root.join(DIRECTORY);
+    if status(root)? == Status::Isolated {
+        let staged = tempfile::Builder::new()
+            .prefix("native-history-setup-")
+            .tempdir_in(root)
+            .map_err(|_| "Could not stage shared native history")?;
+        let stage = staged.path();
+        crate::profiles::set_owner_only_dir(stage)?;
+        for name in SESSION_DIRECTORIES.into_iter().chain([WRITER_LOCKS]) {
+            files::directory(root, &stage.join(name))?;
+        }
+        for home in homes {
+            files::directory(root, home)?;
+            import_rollouts(stage, home)?;
+        }
+        check_closed()?;
+        crate::profiles::write_private_file(&stage.join(PREPARING), b"1\n")?;
+        fs::rename(stage, &history).map_err(|_| "Could not publish the staged native history")?;
+        crate::file_security::sync_directory(root)?;
+    }
+    for home in homes {
+        check_closed()?;
+        link_directories(root, &history, home, true)?;
+    }
+    check_closed()?;
+    // A single rename commits setup. Launchers reject the preparing state.
+    fs::rename(history.join(PREPARING), history.join(READY))
+        .map_err(|_| "Could not finish shared native history setup")?;
+    crate::file_security::sync_directory(&history)
+}
