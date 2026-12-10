@@ -496,6 +496,13 @@ pub fn run(cli: &mut Cli, stop: &Arc<AtomicBool>) -> Result<()> {
                     Ok(json!({"reclaimedBytes":service.clear_profile_cache(&p.metadata.id)?}))
                 })?
             }
+            Some(Storage::History { command: History::Status }) => {
+                json!({"nativeHistory":service.native_history_status()?})
+            }
+            Some(Storage::History { command: History::Enable { yes } }) => {
+                confirm(yes, "Make local managed chats accessible from every saved account?")?;
+                json!({"nativeHistory":service.enable_native_history()?})
+            }
             Some(Storage::Chats { command }) => chat_command(&service, command)?,
             Some(Storage::Migration { command }) => migration(&service, command)?,
             Some(Storage::Backups { command }) => backups(&service, command)?,

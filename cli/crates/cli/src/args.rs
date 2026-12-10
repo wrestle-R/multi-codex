@@ -175,6 +175,11 @@ pub struct Launch {
 
 #[derive(Subcommand, Debug)]
 pub enum Storage {
+    /// Share local native Codex history across managed accounts on this computer
+    History {
+        #[command(subcommand)]
+        command: History,
+    },
     Cache {
         #[command(subcommand)]
         command: Cache,
@@ -194,6 +199,14 @@ pub enum Storage {
     Extensions {
         #[command(subcommand)]
         command: Extensions,
+    },
+}
+#[derive(Subcommand, Debug)]
+pub enum History {
+    Status,
+    Enable {
+        #[arg(long)]
+        yes: bool,
     },
 }
 #[derive(Subcommand, Debug)]
