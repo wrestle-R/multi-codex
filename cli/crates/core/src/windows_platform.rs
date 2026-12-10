@@ -331,15 +331,19 @@ mod tests {
     #[test]
     fn powershell_command_round_trips_unicode_and_quotes_without_interpolation() {
         let home = Path::new("C:\\Users\\Test User\\工具 '$x\\codex-home");
+        let history = Path::new("C:\\Shared data\\native-history");
         let script = cli_script(
             Path::new("C:\\cli\\codex.exe"),
             home,
+            history,
             Path::new("C:\\project '$x"),
         );
         let bytes: Vec<_> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
         assert_eq!(decoded_home(&STANDARD.encode(bytes)).as_deref(), Some(home));
         assert!(script.contains("''$x"));
         assert!(script.contains("Remove-Item -LiteralPath"));
+        assert!(script.contains(&format!("$env:CODEX_SQLITE_HOME={}", quote(history))));
+        assert!(script.contains(&format!("$env:CODEX_HOME={}", quote(home))));
     }
     #[test]
     fn live_process_detection_refreshes_command_arguments_and_releases_on_exit() {
