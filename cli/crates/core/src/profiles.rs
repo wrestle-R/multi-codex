@@ -777,6 +777,10 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
             shared_catalog.as_deref().unwrap_or(&paths.extensions_dir),
             &launch_workspace,
         );
+        let history = crate::native_history::launch_history(&self.data_root, &paths.codex_home)?;
+        if let Some(history) = &history {
+            command.env("CODEX_SQLITE_HOME", history);
+        }
         if shared_catalog.is_some() {
             command
                 .env("MULTI_CODEX_MANAGED_DATA_ROOT", &self.data_root)
