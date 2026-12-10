@@ -63,6 +63,12 @@ Usage reflects only windows and credits actually returned by the engine. Missing
 
 The supported settings keys are workspace, terminal, launch-target, code-path, codex-path, global-codex-home, hide-desktop-picker and color-theme. `settings reset [KEY] --yes` resets shared settings; it does not remove accounts. `settings set color-theme sage` (or ocean, sand, rose, plum, orange) updates the shared GUI palette preference; the desktop reads it on startup. The CLI itself renders plain terminal output.
 
+## Shared local chat history
+
+Run `multi-codex storage history status` to inspect the setup. Close managed clients, then run `multi-codex storage history enable` to make their existing local chats available under every saved account. Scripts can pass `--yes` to confirm. Use `multi-codex storage history import-regular` to copy chats from the configured regular Codex home.
+
+After launching the destination account with `multi-codex launch --account <account> --target cli`, use `codex resume <thread-id>` in that terminal. Existing thread IDs carry forward and each launch uses that account’s own credentials.
+
 ## Storage, previews and recovery
 
 ```sh

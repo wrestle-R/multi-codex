@@ -21,6 +21,20 @@ On Linux, the default account store is `~/.local/share/multi-codex`. On Mac it i
 
 An online AI response does not mean a local conversation can be restored from cloud storage after deletion. These cleanup controls operate on local account history.
 
+## Continue local chats across accounts
+
+In **Profile storage → Shared local Codex history**, choose **Set up shared local history**. Close your managed Codex app, CLI, VS Code, and T3 Code sessions before confirming. The setup keeps original session folders and makes active and archived managed chats available under the same native thread IDs.
+
+Open the destination account from Multi Codex, then choose the existing conversation. In a managed Codex terminal you can also run `codex resume <thread-id>`. Close the previous writer before continuing the same chat in another client. You can keep different threads open concurrently.
+
+The regular Codex app has its own local history. **Copy regular Codex chats to all saved accounts** imports its current chats and local projects into the managed catalog. Open the copied thread in the managed app for later account switches.
+
+Shared history is local to this computer. Each saved account keeps its own credentials and Codex configuration. Codex can filter a thread by workspace or model provider and can require the thread’s original provider to be configured. Account-bound remote attachments still depend on the selected account’s access.
+
+If two histories have different transcripts for the same thread ID, setup keeps both originals and reports the conflict. Settle that conflict before retrying. If setup is interrupted after it starts attaching profiles, close the managed clients again and select **Retry shared history setup**.
+
+The older VS Code shared-storage layout has its own conversation library. Return its profiles to the original layout before enabling shared native history. Library-only revisions remain in that library. The launcher provides no toggle back to private mode and disables per-account chat deletion and private backup restore while shared native history is enabled.
+
 ## Clear disposable cache
 
 Open the storage total in the app's header. A profile's cache button removes its recognised disposable VS Code caches, crash reports and logs, plus Codex's `cache`, `.tmp`, `tmp` and `log` directories.
