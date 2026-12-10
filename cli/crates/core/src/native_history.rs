@@ -193,3 +193,138 @@ pub fn enable(root: &Path, homes: &[PathBuf], check_closed: impl Fn() -> Result<
         .map_err(|_| "Could not finish shared native history setup")?;
     crate::file_security::sync_directory(&history)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ID: &str = "019abb40-5d00-7000-8000-000000000001";
+
+    fn profile(root: &Path, id: &str) -> PathBuf {
+        let home = root.join("profiles").join(id).join("codex-home");
+        files::directory(root, &home).unwrap();
+        home
+    }
+
+    fn rollout(home: &Path, id: &str, archived: bool, message: &str) -> PathBuf {
+        let directory = if archived {
+            "archived_sessions"
+        } else {
+            "sessions"
+        };
+        let dir = home.join(directory);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join(format!("rollout-2026-11-24T01-02-03-{id}.jsonl"));
+        fs::write(&path, format!("{}\n{}\n",
+            serde_json::json!({"type":"session_meta","payload":{"id":id}}),
+            serde_json::json!({"type":"event_msg","payload":{"type":"user_message","message":message}}),
+        )).unwrap();
+        path
+    }
+
+    #[test]
+    fn native_history_merges_archives_and_keeps_credentials_and_originals() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let a = profile(root, "account-a");
+        let b = profile(root, "account-b");
+        let active = rollout(&a, ID, false, "account A active");
+        let archived = rollout(
+            &b,
+            "019abb40-5d00-7000-8000-000000000002",
+            true,
+            "account B archived",
+        );
+        for (home, token) in [(&a, b"credential-a"), (&b, b"credential-b")] {
+            fs::write(home.join("auth.json"), token).unwrap();
+        }
+
+        enable(root, &[a.clone(), b.clone()], || Ok(())).unwrap();
+        let shared = launch_history(root, &b).unwrap().unwrap();
+        assert_eq!(status(root).unwrap(), Status::Enabled);
+        assert_eq!(fs::read(a.join("auth.json")).unwrap(), b"credential-a");
+        assert_eq!(fs::read(b.join("auth.json")).unwrap(), b"credential-b");
+        assert!(!shared.join("auth.json").exists());
+        assert_eq!(inventory(&shared).unwrap().len(), 2);
+        assert_eq!(
+            fs::read(b.join("sessions").join(active.file_name().unwrap())).unwrap(),
+            fs::read(
+                shared
+                    .join("retained/account-a/sessions")
+                    .join(active.file_name().unwrap())
+            )
+            .unwrap()
+        );
+        assert_eq!(
+            fs::read(
+                a.join("archived_sessions")
+                    .join(archived.file_name().unwrap())
+            )
+            .unwrap(),
+            fs::read(
+                shared
+                    .join("retained/account-b/archived_sessions")
+                    .join(archived.file_name().unwrap())
+            )
+            .unwrap()
+        );
+
+        let c = profile(root, "account-c");
+        assert_eq!(launch_history(root, &c).unwrap(), Some(shared.clone()));
+        assert_eq!(
+            fs::canonicalize(c.join("thread-writer-locks")).unwrap(),
+            fs::canonicalize(shared.join("thread-writer-locks")).unwrap()
+        );
+    }
+
+    #[test]
+    fn native_history_keeps_divergent_copies_and_stays_isolated() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let a = profile(root, "account-a");
+        let b = profile(root, "account-b");
+        let left = rollout(&a, ID, false, "account A changes");
+        let right = rollout(&b, ID, false, "account B changes");
+        let originals = (fs::read(&left).unwrap(), fs::read(&right).unwrap());
+
+        let error = enable(root, &[a.clone(), b.clone()], || Ok(())).unwrap_err();
+        assert!(error.contains(ID));
+        assert_eq!(status(root).unwrap(), Status::Isolated);
+        assert_eq!(fs::read(&left).unwrap(), originals.0);
+        assert_eq!(fs::read(&right).unwrap(), originals.1);
+
+        fs::copy(&left, &right).unwrap();
+        enable(root, &[a, b], || Ok(())).unwrap();
+        assert_eq!(inventory(&root.join(DIRECTORY)).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn native_history_resumes_after_a_link_setup_interruption() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let a = profile(root, "account-a");
+        let b = profile(root, "account-b");
+        rollout(&a, ID, false, "retained content");
+        let homes = [a.clone(), b.clone()];
+
+        let error = enable(root, &homes, || {
+            if fs::symlink_metadata(a.join("sessions")).is_ok_and(|m| files::is_link(&m)) {
+                Err("Fixture interrupted after attaching the first account".into())
+            } else {
+                Ok(())
+            }
+        })
+        .unwrap_err();
+        assert!(error.contains("Fixture interrupted"));
+        assert_eq!(status(root).unwrap(), Status::Preparing);
+        assert!(launch_history(root, &b).is_err());
+
+        enable(root, &homes, || Ok(())).unwrap();
+        enable(root, &homes, || {
+            panic!("A repeated enable should be a read")
+        })
+        .unwrap();
+        assert_eq!(status(root).unwrap(), Status::Enabled);
+        assert_eq!(inventory(&root.join(DIRECTORY)).unwrap().len(), 1);
+    }
+}
