@@ -5,7 +5,9 @@ account_import = sys.argv[1:] == ['--account-import']
 version = '0.1.15' if account_import else '0.1.7'
 windows = platform.system() == 'Windows'
 macos = platform.system() == 'Darwin'
-if windows:
+if windows and account_import:
+    asset = f't3-{version}-win32-x64.zip'
+elif windows:
     asset = f'T3-Code-{version}-x64.exe'
 elif macos:
     architecture = "arm64" if platform.machine() == "arm64" else "x64"
@@ -13,6 +15,14 @@ elif macos:
 else:
     asset = f'T3-Code-{version}-amd64.deb'
 base = f'https://github.com/pingdotgg/t3code/releases/download/v{version}/'
+# Pin the continuation fixtures to GitHub's published asset digests. This avoids a
+# shared unauthenticated API rate limit when the runner matrix starts together.
+continuation_assets = {
+    't3-0.1.15-win32-x64.zip': ('f385c865f277f9d6af8f97f5aa834b651d8b7e664226958f56d04e86bb5c3cab', 848500749),
+    'T3-Code-0.1.15-arm64.zip': ('83b4e65eb974471d5464f403319ec44b768eaa4943cdfd778e8c90b8c1cceaa9', 848500781),
+    'T3-Code-0.1.15-x64.zip': ('50dff9b51bcdeb7349048ba7ca0da7b85570d9bc411039a29ba96829281f9810', 848500753),
+    'T3-Code-0.1.15-amd64.deb': ('d6c5b12b98dc79f6a57edf49f414c7d15167102da287bc256a0bf083e016bd85', 848500754),
+}
 class DesktopFixture(tempfile.TemporaryDirectory):
     def cleanup(self):
         # Chromium can finish an asynchronous write just after its process exits.
@@ -29,14 +39,19 @@ class DesktopFixture(tempfile.TemporaryDirectory):
 with DesktopFixture(prefix='multi-codex-t3-') as directory:
     work = pathlib.Path(directory)
     archive = work / asset
-    request = urllib.request.Request(f'https://api.github.com/repos/pingdotgg/t3code/releases/tags/v{version}', headers={'Accept':'application/vnd.github+json','User-Agent':'multi-codex-native-validation'})
-    release = json.load(urllib.request.urlopen(request, timeout=60))
-    upstream = next(item for item in release['assets'] if item['name'] == asset)
-    expected = upstream['digest'].removeprefix('sha256:')
+    if account_import:
+        expected, asset_id = continuation_assets[asset]
+        fallback_url = f'https://api.github.com/repos/pingdotgg/t3code/releases/assets/{asset_id}'
+    else:
+        request = urllib.request.Request(f'https://api.github.com/repos/pingdotgg/t3code/releases/tags/v{version}', headers={'Accept':'application/vnd.github+json','User-Agent':'multi-codex-native-validation'})
+        release = json.load(urllib.request.urlopen(request, timeout=60))
+        upstream = next(item for item in release['assets'] if item['name'] == asset)
+        expected = upstream['digest'].removeprefix('sha256:')
+        fallback_url = upstream['url']
     # The normal release URL can time out while GitHub's public asset API works.
     # Both routes fetch the same pinned asset; digest verification remains mandatory.
     for attempt in range(4):
-        url = base + asset if attempt == 0 else upstream['url']
+        url = base + asset if attempt % 2 == 0 else fallback_url
         download = urllib.request.Request(url, headers={'Accept':'application/octet-stream','User-Agent':'multi-codex-native-validation'})
         try:
             with urllib.request.urlopen(download, timeout=120) as response, archive.open('wb') as output:
@@ -51,7 +66,10 @@ with DesktopFixture(prefix='multi-codex-t3-') as directory:
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     assert digest == expected, 'Upstream T3 checksum mismatch'
     extracted = work / 'app'
-    if windows:
+    if windows and account_import:
+        subprocess.run([sys.executable, '-m', 'zipfile', '-e', str(archive), str(extracted)], check=True)
+        binary = next(extracted.rglob('t3.exe'))
+    elif windows:
         # The unsuffixed x64 ZIP is a macOS bundle. Extract the Windows NSIS payload.
         installer = work / 'installer'
         subprocess.run(['7z', 'x', str(archive), f'-o{installer}', '-y'], check=True, stdout=subprocess.DEVNULL)
@@ -70,9 +88,10 @@ with DesktopFixture(prefix='multi-codex-t3-') as directory:
     # The third-party desktop fixture must never inherit CI signing or access tokens.
     fixture_env = {key:value for key,value in os.environ.items() if key not in {'TAURI_SIGNING_PRIVATE_KEY','TAURI_SIGNING_PRIVATE_KEY_PASSWORD','GH_TOKEN','GITHUB_TOKEN','ACTIONS_RUNTIME_TOKEN','ACTIONS_ID_TOKEN_REQUEST_TOKEN'}}
     if account_import:
-        from_dir = binary.parent.parent / 'Resources' if macos else binary.parent / 'resources'
         fixture_env['MULTI_CODEX_TEST_T3'] = str(binary)
-        fixture_env['MULTI_CODEX_TEST_T3_ENTRY'] = str(from_dir / 'app.asar/apps/server/dist/bin.mjs')
+        if not windows:
+            resources = binary.parent.parent / 'Resources' if macos else binary.parent / 'resources'
+            fixture_env['MULTI_CODEX_TEST_T3_ENTRY'] = str(resources / 'app.asar/apps/server/dist/bin.mjs')
         subprocess.run(
             ['node', str(root / 'extension/scripts/t3-account-import-acceptance.mjs')],
             cwd=root, env=fixture_env, check=True, timeout=240,

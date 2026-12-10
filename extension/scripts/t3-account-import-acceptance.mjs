@@ -70,7 +70,8 @@ async function nativeRollouts(home) {
     .filter(path => path.endsWith('.jsonl'));
 }
 async function switchProvider(state, threadId, instanceId) {
-  const credential = serverDiagnostic.match(/^Token: (\S+)/m)?.[1];
+  const pairing = await cli('auth', 'pairing', 'create', '--json');
+  const { credential } = JSON.parse(pairing.stdout);
   assert.ok(credential, 'Pairing code is available in the disposable server');
   const session = await fetch(state.origin + '/api/auth/browser-session', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Origin: state.origin },
