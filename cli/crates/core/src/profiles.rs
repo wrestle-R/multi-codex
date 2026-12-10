@@ -595,13 +595,31 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         Ok(())
     }
 
+    fn require_isolated_native_history(&self, action: &str) -> Result<()> {
+        if self.native_history_status()? != crate::native_history::Status::Isolated {
+            return Err(format!("Shared native history is configured. {action} requires a profile with private history."));
+        }
+        Ok(())
+    }
+
     pub fn native_history_status(&self) -> Result<crate::native_history::Status> {
         crate::native_history::status(&self.data_root)
     }
 
     pub fn enable_native_history(&self) -> Result<crate::native_history::Status> {
         let _write_lock = self.metadata_write_lock()?;
+        if self.native_history_status()? == crate::native_history::Status::Enabled {
+            return Ok(crate::native_history::Status::Enabled);
+        }
         let profiles = self.load_metadata()?;
+        let layouts = crate::profile_layout::LayoutStore::open(&self.data_root)?;
+        for profile in &profiles {
+            if layouts.record(&profile.id)?.is_some_and(|layout| {
+                !matches!(layout.phase, crate::profile_layout::LayoutPhase::RolledBack)
+            }) {
+                return Err("Recover or roll back the VS Code shared storage layout before enabling native history. Its library is kept.".into());
+            }
+        }
         let homes = profiles
             .iter()
             .map(|profile| self.profile_paths(&profile.id).map(|paths| paths.codex_home))
@@ -1345,6 +1363,7 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         code: &Path,
     ) -> Result<crate::profile_layout::LayoutRecord> {
         validate_id(id)?;
+        self.require_isolated_native_history("setting up the VS Code shared storage layout")?;
         let layouts = crate::profile_layout::LayoutStore::open(&self.data_root)?;
         if let Some(record) = layouts.record(id)? {
             if record.phase != crate::profile_layout::LayoutPhase::Committed
