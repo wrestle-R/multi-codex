@@ -984,7 +984,12 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         if !profile_process_running(&home) {
             crate::t3::prepare(&self.data_root, &home, &paths.codex_home, &codex)?;
         }
-        let mut child = crate::t3::command(&binary, &home, &paths.codex_home, &workspace)
+        let history = crate::native_history::launch_history(&self.data_root, &paths.codex_home)?;
+        let mut command = crate::t3::command(&binary, &home, &paths.codex_home, &workspace);
+        if let Some(history) = history {
+            command.env("CODEX_SQLITE_HOME", history);
+        }
+        let mut child = command
             .spawn()
             .map_err(|error| format!("Could not launch T3 Code: {error}"))?;
         std::thread::spawn(move || {

@@ -126,26 +126,20 @@ pub fn prepare(root: &Path, home: &Path, codex_home: &Path, codex: &Path) -> Res
 
 pub fn command(binary: &Path, home: &Path, codex_home: &Path, workspace: &Path) -> Command {
     let mut command = Command::new(binary);
+    crate::process::isolated_codex_home(&mut command, codex_home);
     for (key, _) in env::vars_os() {
-        let name = key.to_string_lossy();
-        if ["CODEX_", "OPENAI_", "VSCODE_", "T3CODE_"]
-            .iter()
-            .any(|p| name.starts_with(p))
-        {
+        let name = key.to_string_lossy().to_ascii_uppercase();
+        if ["VSCODE_", "T3CODE_"].iter().any(|p| name.starts_with(p)) {
             command.env_remove(key);
         }
     }
     command
-        .env_remove("NODE_OPTIONS")
-        .env_remove("ELECTRON_RUN_AS_NODE")
         .env_remove("APPIMAGE")
         .env_remove("APPDIR")
         .env_remove("ARGV0")
         .env_remove("OWD")
         .env_remove("LD_LIBRARY_PATH")
         .env_remove("LD_PRELOAD")
-        .env("CODEX_HOME", codex_home)
-        .env("CODEX_SQLITE_HOME", codex_home)
         .env("T3CODE_HOME", home)
         .env("XDG_CONFIG_HOME", home.join("config"))
         .env("XDG_DATA_HOME", home.join("data"))
