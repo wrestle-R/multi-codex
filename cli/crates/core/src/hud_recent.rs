@@ -28,11 +28,16 @@ static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
 
 fn indexed(root: &Path, profile: &str) -> Result<Vec<RecentChat>, String> {
     uuid::Uuid::parse_str(profile).map_err(|_| "Invalid account")?;
-    let home = managed_files::checked(
+    let private = managed_files::checked(
         root,
         &root.join("profiles").join(profile).join("codex-home"),
         false,
     )?;
+    let home = if crate::native_history::sqlite_home(root)?.is_some() {
+        root.join(crate::native_history::DIRECTORY)
+    } else {
+        private
+    };
     // Choose the newest numeric schema; never silently switch to an older
     // database if the installed schema cannot be read.
     let mut candidates = std::fs::read_dir(&home)
