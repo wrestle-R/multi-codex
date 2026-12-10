@@ -1,9 +1,17 @@
 """Download and verify official T3, then boot two credential-free desktop fixtures."""
-import errno, hashlib, json, os, pathlib, platform, signal, subprocess, tempfile, time, urllib.request, urllib.error, shutil
+import errno, hashlib, json, os, pathlib, platform, plistlib, signal, subprocess, sys, tempfile, time, urllib.request, urllib.error, shutil
 root = pathlib.Path(__file__).resolve().parents[2]
-version = '0.1.7'
+account_import = sys.argv[1:] == ['--account-import']
+version = '0.1.15' if account_import else '0.1.7'
 windows = platform.system() == 'Windows'
-asset = f'T3-Code-{version}-x64.exe' if windows else f'T3-Code-{version}-amd64.deb'
+macos = platform.system() == 'Darwin'
+if windows:
+    asset = f'T3-Code-{version}-x64.exe'
+elif macos:
+    architecture = "arm64" if platform.machine() == "arm64" else "x64"
+    asset = f'T3-Code-{version}-{architecture}.zip'
+else:
+    asset = f'T3-Code-{version}-amd64.deb'
 base = f'https://github.com/pingdotgg/t3code/releases/download/v{version}/'
 class DesktopFixture(tempfile.TemporaryDirectory):
     def cleanup(self):
@@ -50,12 +58,26 @@ with DesktopFixture(prefix='multi-codex-t3-') as directory:
         payload = next(installer.rglob('app-64.7z'))
         subprocess.run(['7z', 'x', str(payload), f'-o{extracted}', '-y'], check=True, stdout=subprocess.DEVNULL)
         binary = next(p for p in extracted.rglob('*.exe') if 't3' in p.name.lower() and (p.parent/'resources/app.asar').is_file())
+    elif macos:
+        subprocess.run(['ditto', '-xk', str(archive), str(extracted)], check=True)
+        bundle = next(extracted.glob('*.app'))
+        with (bundle / 'Contents/Info.plist').open('rb') as info:
+            binary = bundle / 'Contents/MacOS' / plistlib.load(info)['CFBundleExecutable']
     else:
         subprocess.run(['dpkg-deb', '-x', str(archive), str(extracted)], check=True)
         binary = next(p for p in extracted.rglob('t3code') if p.is_file() and os.access(p, os.X_OK) and p.stat().st_size > 1000000)
     command = ['cargo', 'run', '--locked', '--manifest-path', str(root/'cli/Cargo.toml'), '-p', 'multi-codex-core', '--example', 't3-launch-probe', '--', str(binary), str(work/'profiles')]
     # The third-party desktop fixture must never inherit CI signing or access tokens.
     fixture_env = {key:value for key,value in os.environ.items() if key not in {'TAURI_SIGNING_PRIVATE_KEY','TAURI_SIGNING_PRIVATE_KEY_PASSWORD','GH_TOKEN','GITHUB_TOKEN','ACTIONS_RUNTIME_TOKEN','ACTIONS_ID_TOKEN_REQUEST_TOKEN'}}
+    if account_import:
+        from_dir = binary.parent.parent / 'Resources' if macos else binary.parent / 'resources'
+        fixture_env['MULTI_CODEX_TEST_T3'] = str(binary)
+        fixture_env['MULTI_CODEX_TEST_T3_ENTRY'] = str(from_dir / 'app.asar/apps/server/dist/bin.mjs')
+        subprocess.run(
+            ['node', str(root / 'extension/scripts/t3-account-import-acceptance.mjs')],
+            cwd=root, env=fixture_env, check=True, timeout=240,
+        )
+        sys.exit(0)
     probe = subprocess.Popen(command, cwd=root, env=fixture_env, start_new_session=not windows)
     try:
         assert probe.wait(timeout=240) == 0, 'T3 native account-isolation smoke failed'

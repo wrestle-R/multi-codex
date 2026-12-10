@@ -6,6 +6,8 @@ on:
       - 'cli/crates/**'
       - 'extension/src/**'
       - 'extension/scripts/native-history-acceptance.mjs'
+      - 'extension/scripts/t3-account-import-acceptance.mjs'
+      - 'tauri/scripts/t3-native-smoke.py'
       - '.github/workflows/native-history.yml'
   workflow_dispatch:
 
@@ -50,6 +52,8 @@ jobs:
       - name: Test production storage and launch routing
         run: |
           cargo test --locked --manifest-path cli/Cargo.toml -p multi-codex-core --lib native_history
+          cargo test --locked --manifest-path cli/Cargo.toml -p multi-codex-core --lib t3_import
+          cargo build --locked --manifest-path cli/Cargo.toml -p multi-codex-cli --bin multi-codex-account-helper
           cargo build --locked --manifest-path cli/Cargo.toml -p multi-codex-core --example native-history-fixture
           if [[ "$RUNNER_OS" == Windows ]]; then
             cargo test --locked --manifest-path cli/Cargo.toml -p multi-codex-core --lib powershell_command_round_trips
@@ -77,15 +81,20 @@ jobs:
           if os.name != "nt":
               editor.chmod(0o755)
           probe = pathlib.Path.cwd() / "cli/target/debug/examples/native-history-fixture"
+          helper = pathlib.Path.cwd() / "cli/target/debug/multi-codex-account-helper"
           if os.name == "nt":
               probe = probe.with_suffix(".exe")
+              helper = helper.with_suffix(".exe")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
               for key, path in {
                   "MULTI_CODEX_TEST_ENGINE": cli,
                   "MULTI_CODEX_TEST_PEER_ENGINE": editor,
                   "MULTI_CODEX_TEST_HISTORY_FIXTURE": probe,
+                  "MULTI_CODEX_TEST_ACCOUNT_HELPER": helper,
               }.items():
                   print(f"{key}={path}", file=env)
           PY
       - name: Resume the same thread across the CLI and official VS Code engine
         run: node extension/scripts/native-history-acceptance.mjs
+      - name: Switch an imported account inside a running T3 thread
+        run: python tauri/scripts/t3-native-smoke.py --account-import
