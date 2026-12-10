@@ -79,7 +79,10 @@ jobs:
       - run: cargo fmt --manifest-path tauri/src-tauri/Cargo.toml -- --check
       - name: Verify two isolated T3 desktop instances
         run: python tauri/scripts/t3-native-smoke.py
-      - run: cargo test --locked --manifest-path tauri/src-tauri/Cargo.toml
+      - name: Verify background helpers before the paging fixtures compete for PowerShell
+        run: cargo test --locked --manifest-path tauri/src-tauri/Cargo.toml --lib windows_background_helpers_have_no_console -- --test-threads=1
+      - name: Run the remaining Rust tests
+        run: cargo test --locked --manifest-path tauri/src-tauri/Cargo.toml -- --skip windows_background_helpers_have_no_console
       - run: npm test
         working-directory: tauri
       - run: npm ci
