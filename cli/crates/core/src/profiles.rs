@@ -665,7 +665,10 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         self.current_profile_credential(id)?;
         let workspace = canonical_workspace(workspace)?;
         let paths = self.profile_paths(id)?;
-        let args = cli_arguments(codex, &paths.codex_home, &workspace);
+        let shared = crate::native_history::launch_history(&self.data_root, &paths.codex_home)?;
+        let history = shared.as_deref().unwrap_or(&paths.codex_home);
+        #[cfg(unix)]
+        let args = cli_arguments(codex, &paths.codex_home, history, &workspace);
         let (terminal, binary) = crate::terminals::choose(preference)?;
         #[cfg(target_os = "linux")]
         {
@@ -678,6 +681,7 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
                 &binary,
                 codex,
                 &paths.codex_home,
+                history,
                 &workspace,
             )
         }
@@ -2192,7 +2196,8 @@ pub fn write_codex_config(codex_home: &Path) -> Result<()> {
     write_private_file(&path, updated.as_bytes())
 }
 
-fn cli_arguments(codex: &Path, home: &Path, workspace: &Path) -> Vec<String> {
+#[cfg(unix)]
+fn cli_arguments(codex: &Path, home: &Path, history: &Path, workspace: &Path) -> Vec<String> {
     // Terminal applications may inherit the launcher's credential overrides.
     // Remove those before selecting the account's private homes.
     let mut removed = std::collections::BTreeSet::from([
@@ -2218,7 +2223,7 @@ fn cli_arguments(codex: &Path, home: &Path, workspace: &Path) -> Vec<String> {
     }
     args.extend([
         format!("CODEX_HOME={}", home.display()),
-        format!("CODEX_SQLITE_HOME={}", home.display()),
+        format!("CODEX_SQLITE_HOME={}", history.display()),
         codex.to_string_lossy().into_owned(),
         "-C".into(),
         workspace.to_string_lossy().into_owned(),
@@ -3695,7 +3700,7 @@ mod tests {
         write_executable(&terminal, b"#!/bin/sh\nshift\nexec \"$@\"\n");
         let status = Command::new(&terminal)
             .arg("-e")
-            .args(cli_arguments(&codex, &home, &workspace))
+            .args(cli_arguments(&codex, &home, &home, &workspace))
             .env("OPENAI_API_KEY", "inherited-test-sentinel")
             .env("CODEX_API_KEY", "inherited-test-sentinel")
             .current_dir(&workspace)

@@ -193,8 +193,8 @@ fn quote(value: &Path) -> String {
     format!("'{}'", value.to_string_lossy().replace('\'', "''"))
 }
 
-pub fn cli_script(codex: &Path, home: &Path, workspace: &Path) -> String {
-    format!("# MULTI_CODEX_HOME={}\n$ErrorActionPreference='Stop'; Get-ChildItem Env: | Where-Object {{ $_.Name -match '^(CODEX_|OPENAI_|VSCODE_)' -or $_.Name -in @('ELECTRON_RUN_AS_NODE','NODE_OPTIONS') }} | ForEach-Object {{ Remove-Item -LiteralPath ('Env:' + $_.Name) }}; $env:CODEX_HOME={}; $env:CODEX_SQLITE_HOME={}; & {} -C {}; exit $LASTEXITCODE", STANDARD.encode(home.to_string_lossy().as_bytes()), quote(home), quote(home), quote(codex), quote(workspace))
+pub fn cli_script(codex: &Path, home: &Path, history: &Path, workspace: &Path) -> String {
+    format!("# MULTI_CODEX_HOME={}\n$ErrorActionPreference='Stop'; Get-ChildItem Env: | Where-Object {{ $_.Name -match '^(CODEX_|OPENAI_|VSCODE_)' -or $_.Name -in @('ELECTRON_RUN_AS_NODE','NODE_OPTIONS') }} | ForEach-Object {{ Remove-Item -LiteralPath ('Env:' + $_.Name) }}; $env:CODEX_HOME={}; $env:CODEX_SQLITE_HOME={}; & {} -C {}; exit $LASTEXITCODE", STANDARD.encode(home.to_string_lossy().as_bytes()), quote(home), quote(history), quote(codex), quote(workspace))
 }
 
 pub fn launch_cli(
@@ -202,10 +202,11 @@ pub fn launch_cli(
     binary: &Path,
     codex: &Path,
     home: &Path,
+    history: &Path,
     workspace: &Path,
 ) -> Result<()> {
     use std::os::windows::process::CommandExt;
-    let script = cli_script(codex, home, workspace);
+    let script = cli_script(codex, home, history, workspace);
     let bytes: Vec<_> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
     let encoded = STANDARD.encode(bytes);
     if terminal != crate::terminals::Terminal::WindowsTerminal {
