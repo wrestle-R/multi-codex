@@ -1487,6 +1487,7 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         &self,
         id: &str,
     ) -> Result<crate::profile_restore::RestoreRecord> {
+        self.require_isolated_native_history("restoring a private profile backup")?;
         let pending = crate::profile_restore::record(&self.data_root, id)?
             .is_some_and(|record| record.phase != "complete");
         let (_metadata_guard, profile_guards) = if pending {
@@ -1689,6 +1690,9 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         &self,
         enabled: bool,
     ) -> Result<crate::shared_storage_queue::Queue> {
+        if enabled {
+            self.require_isolated_native_history("enabling the VS Code shared storage queue")?;
+        }
         let path = self.data_root.join("migrations/sharing-queue.lock");
         let _lock = crate::file_security::exclusive_lock(
             crate::file_security::lock_file(&path)?,
@@ -1803,6 +1807,7 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         backend: Option<&Path>,
     ) -> Result<DesktopHistoryImport> {
         let _guards = self.closed_profile_guard(id, "importing Desktop history")?;
+        self.require_isolated_native_history("importing regular Codex history into one account")?;
         let home = self.profile_paths(id)?.codex_home;
         crate::desktop_history::import(&self.global_codex_home, &home, backend)
     }
@@ -1813,6 +1818,7 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         scope: crate::chat_cleanup::ChatScope,
     ) -> Result<crate::chat_cleanup::ChatPreview> {
         let _guards = self.closed_profile_guard(id, "clearing chats")?;
+        self.require_isolated_native_history("clearing one account’s native chats")?;
         let home = self.profile_paths(id)?.codex_home;
         let plan = crate::chat_cleanup::preview(&resolve_codex_command()?, &home, id, scope)?;
         let preview = plan.preview.clone();
@@ -1837,6 +1843,7 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
         token: &str,
     ) -> Result<crate::chat_cleanup::ChatCleanupResult> {
         let _guards = self.closed_profile_guard(id, "clearing chats")?;
+        self.require_isolated_native_history("clearing one account’s native chats")?;
         let token_id = Uuid::parse_str(token).map_err(|_| "Invalid deletion preview token")?;
         if token_id.to_string() != token {
             return Err("Invalid deletion preview token".into());
