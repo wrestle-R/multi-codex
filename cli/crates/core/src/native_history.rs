@@ -1,6 +1,7 @@
 //! On-disk history used directly by native Codex clients.
 use crate::{managed_files as files, profiles::Result};
 use std::{
+    collections::BTreeMap,
     fs, io,
     path::{Path, PathBuf},
 };
@@ -55,8 +56,8 @@ pub fn sqlite_home(root: &Path) -> Result<Option<PathBuf>> {
 }
 
 /// Inventory retained native transcripts by ID before attaching any writable link.
-fn inventory(home: &Path) -> Result<std::collections::BTreeMap<String, PathBuf>> {
-    let mut entries = std::collections::BTreeMap::new();
+fn inventory(home: &Path) -> Result<BTreeMap<String, PathBuf>> {
+    let mut entries = BTreeMap::new();
     for name in SESSION_DIRECTORIES {
         for path in crate::shared_chat_import::rollouts(home, &home.join(name))? {
             let id = crate::shared_chat_import::rollout_id(&path)?;
@@ -70,9 +71,11 @@ fn inventory(home: &Path) -> Result<std::collections::BTreeMap<String, PathBuf>>
     Ok(entries)
 }
 
-fn import_rollouts(history: &Path, source: &Path) -> Result<usize> {
-    let mut existing = inventory(history)?;
-    let mut count = 0;
+fn import_rollouts(
+    history: &Path,
+    source: &Path,
+    existing: &mut BTreeMap<String, PathBuf>,
+) -> Result<()> {
     for (id, file) in inventory(source)? {
         let relative = file
             .strip_prefix(source)
@@ -90,9 +93,8 @@ fn import_rollouts(history: &Path, source: &Path) -> Result<usize> {
         let destination = history.join(relative);
         crate::desktop_history::copy_transcript(&file, history, &destination)?;
         existing.insert(id, destination);
-        count += 1;
     }
-    Ok(count)
+    Ok(())
 }
 
 fn link_directories(root: &Path, history: &Path, home: &Path, retain: bool) -> Result<()> {
@@ -174,9 +176,10 @@ pub fn enable(root: &Path, homes: &[PathBuf], check_closed: impl Fn() -> Result<
         for name in SESSION_DIRECTORIES.into_iter().chain([WRITER_LOCKS]) {
             files::directory(root, &stage.join(name))?;
         }
+        let mut existing = BTreeMap::new();
         for home in homes {
             files::directory(root, home)?;
-            import_rollouts(stage, home)?;
+            import_rollouts(stage, home, &mut existing)?;
         }
         check_closed()?;
         crate::profiles::write_private_file(&stage.join(PREPARING), b"1\n")?;
