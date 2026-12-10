@@ -33,7 +33,7 @@ fn inventory(home: &Path) -> Result<BTreeMap<String, PathBuf>> {
     Ok(by_id)
 }
 
-fn copy_transcript(source: &Path, target_home: &Path, target: &Path) -> Result<()> {
+pub(crate) fn copy_transcript(source: &Path, target_home: &Path, target: &Path) -> Result<()> {
     let parent = target.parent().ok_or("Invalid imported chat path")?;
     files::directory(target_home, parent)?;
     files::checked(target_home, target, true)?;
