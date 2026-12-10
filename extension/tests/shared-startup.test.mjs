@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, lstat, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, lstat, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -27,12 +27,18 @@ test('managed sharing uses private writable histories and leaves source chats un
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test('legacy startup retains its existing history routing when sharing is not enabled', async () => {
+test('native startup reuses transcript and writer paths with a separate database home', async () => {
   const root = await mkdtemp(join(tmpdir(), 'mc-legacy-startup-'));
   try {
     const source = join(root, 'source'); const runtime = join(root, 'private');
     await prepareSessionHome(source, runtime);
     assert.equal((await lstat(join(runtime, 'sessions'))).isSymbolicLink(), true);
     assert.equal((await lstat(join(runtime, 'archived_sessions'))).isSymbolicLink(), true);
+    const locks = join(source, 'thread-writer-locks');
+    assert.equal(await realpath(join(runtime, 'thread-writer-locks')), await realpath(locks));
+    const history = join(root, 'native-history');
+    assert.deepEqual(privateBackendEnvironment(runtime, {}, history), {
+      CODEX_HOME: runtime, CODEX_SQLITE_HOME: history,
+    });
   } finally { await rm(root, { recursive: true, force: true }); }
 });
