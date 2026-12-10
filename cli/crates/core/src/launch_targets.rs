@@ -9,6 +9,8 @@ pub struct LaunchTargets {
     pub platform: String,
     #[serde(default)]
     pub t3_installed: bool,
+    #[serde(default)]
+    pub t3_import_available: bool,
     pub vscode_installed: bool,
     pub codex_cli_available: bool,
     pub standalone_installed: bool,
@@ -26,6 +28,7 @@ pub fn detect() -> LaunchTargets {
     LaunchTargets {
         platform: platform.into(),
         t3_installed: crate::t3::resolve().is_ok(),
+        t3_import_available: crate::t3::resolve_installed().is_ok(),
         vscode_installed: crate::profiles::resolve_command("code").is_ok(),
         codex_cli_available: crate::profiles::resolve_interactive_codex_command().is_ok(),
         standalone_installed: desktop.is_some(),

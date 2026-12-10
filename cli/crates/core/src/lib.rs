@@ -43,6 +43,7 @@ pub mod shared_storage_queue;
 pub mod shared_vscode;
 pub mod storage_inventory;
 pub mod t3;
+pub mod t3_import;
 pub mod terminals;
 pub mod usage;
 #[cfg(windows)]

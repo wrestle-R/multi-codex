@@ -33,6 +33,7 @@ fn multi_hud_desktop(args: &[std::ffi::OsString]) -> profiles::Result<()> {
 }
 
 pub fn run_account_helper() -> profiles::Result<()> {
+    crate::t3_import::run_launcher()?;
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     if args.first().is_some_and(|arg| arg == "--hud-desktop") {
         return multi_hud_desktop(&args[1..]);

@@ -610,6 +610,10 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
 
     pub fn enable_native_history(&self) -> Result<crate::native_history::Status> {
         let _write_lock = self.metadata_write_lock()?;
+        self.enable_native_history_locked()
+    }
+
+    fn enable_native_history_locked(&self) -> Result<crate::native_history::Status> {
         if self.native_history_status()? == crate::native_history::Status::Enabled {
             return Ok(crate::native_history::Status::Enabled);
         }
@@ -633,6 +637,28 @@ impl<S: SecretStore, R: AuthRecognizer> ProfileService<S, R> {
             self.require_all_native_clients_closed(&profiles)
         })?;
         self.native_history_status()
+    }
+
+    pub fn import_accounts_into_t3(&self) -> Result<crate::t3_import::ImportResult> {
+        crate::t3::resolve_installed()?;
+        let engine = resolve_interactive_codex_command()?;
+        let home = crate::t3_import::t3_home()?;
+        let resource = self
+            .managed_bridge
+            .lock()
+            .map_err(|_| "Managed resources unavailable")?
+            .clone()
+            .ok_or("The packaged T3 provider launcher is unavailable.")?;
+        let helper = resource.join("bin").join(if cfg!(windows) {
+            "multi-codex-account-helper.exe"
+        } else {
+            "multi-codex-account-helper"
+        });
+        let _write_lock = self.metadata_write_lock()?;
+        let profiles = self.load_metadata()?;
+        crate::t3_import::import(&self.data_root, &home, &profiles, &engine, &helper, || {
+            self.enable_native_history_locked().map(|_| ())
+        })
     }
 
     fn require_all_native_clients_closed(&self, profiles: &[ProfileMetadata]) -> Result<()> {

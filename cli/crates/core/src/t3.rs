@@ -19,6 +19,20 @@ pub fn candidates(platform: &str, home: &Path, path: Option<std::ffi::OsString>)
             "T3 Code (Nightly).exe",
             "t3code.exe",
         ],
+        "macos" => {
+            return [PathBuf::from("/Applications"), home.join("Applications")]
+                .into_iter()
+                .flat_map(|directory| {
+                    [
+                        "T3 Code",
+                        "T3 Code (Beta)",
+                        "T3 Code (Alpha)",
+                        "T3 Code (Nightly)",
+                    ]
+                    .map(|name| directory.join(format!("{name}.app/Contents/MacOS/{name}")))
+                })
+                .collect();
+        }
         _ => return vec![],
     };
     let mut result: Vec<_> = path
@@ -64,6 +78,10 @@ pub fn resolve() -> Result<PathBuf> {
             "T3 Code account launching is currently available on Linux and Windows.".into(),
         );
     }
+    resolve_installed()
+}
+
+pub fn resolve_installed() -> Result<PathBuf> {
     if let Some(path) = env::var_os("MULTI_CODEX_T3_PATH") {
         let path = PathBuf::from(path);
         if path.is_absolute() && profiles::is_executable_file(&path) {
@@ -177,7 +195,11 @@ mod tests {
             assert!(!paths.iter().any(|p| p.file_name().unwrap() == "t3"));
             assert!(!paths.is_empty());
         }
-        assert!(candidates("macos", Path::new("/fixture"), None).is_empty());
+        assert!(
+            candidates("macos", Path::new("/fixture"), None).contains(&PathBuf::from(
+                "/Applications/T3 Code.app/Contents/MacOS/T3 Code"
+            ))
+        );
     }
     #[test]
     fn t3_two_accounts_keep_provider_credentials_and_electron_state_separate() {

@@ -180,6 +180,7 @@ mod tests {
         let mut targets = LaunchTargets {
             platform: "macos".into(),
             t3_installed: false,
+            t3_import_available: false,
             vscode_installed: false,
             codex_cli_available: false,
             standalone_installed: false,

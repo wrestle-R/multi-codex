@@ -12,6 +12,11 @@ use multi_codex_core::t3;
 #[path = "../../../cli/crates/core/src/t3.rs"]
 mod t3;
 #[cfg(not(test))]
+use multi_codex_core::t3_import;
+#[cfg(test)]
+#[path = "../../../cli/crates/core/src/t3_import.rs"]
+mod t3_import;
+#[cfg(not(test))]
 use multi_codex_core::settings;
 #[cfg(test)]
 #[path = "../../../cli/crates/core/src/settings.rs"]
@@ -269,6 +274,16 @@ async fn import_regular_native_history(
 ) -> Result<profiles::DesktopHistoryImport, String> {
     let service = state.service.clone();
     tauri::async_runtime::spawn_blocking(move || service.import_regular_native_history())
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn import_accounts_into_t3(
+    state: tauri::State<'_, AppState>,
+) -> Result<t3_import::ImportResult, String> {
+    let service = Arc::clone(&state.service);
+    tauri::async_runtime::spawn_blocking(move || service.import_accounts_into_t3())
         .await
         .map_err(|error| error.to_string())?
 }
@@ -1127,6 +1142,7 @@ pub fn run() {
             preview_profile_migration,
             prepare_shared_extensions,
             enable_native_history,
+            import_accounts_into_t3,
             import_regular_native_history,
             set_shared_storage_enabled,
             get_shared_storage_queue,
