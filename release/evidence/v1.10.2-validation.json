@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "version": "1.10.2",
+  "extensionVersion": "0.4.0",
+  "stability": "stable",
+  "candidateSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+  "classification": "Shared local Codex history and T3 account import",
+  "releaseRun": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213",
+  "preflightRun": "https://github.com/wrestle-R/multi-codex/actions/runs/48619332114",
+  "nativeHistoryRun": "https://github.com/wrestle-R/multi-codex/actions/runs/48619331858",
+  "releaseChecks": {
+    "linux-build": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750134114",
+      "environment": "Ubuntu x64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:14:41Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Build Linux packages without signing secrets"
+    },
+    "linux-installer": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750134114",
+      "environment": "Ubuntu x64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:15:37Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Verify install and update of the exact Linux candidate"
+    },
+    "linux-isolation": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750134114",
+      "environment": "Ubuntu x64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:01:48Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Verify two isolated T3 desktop instances"
+    },
+    "macos-build": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750074097",
+      "environment": "macOS 26 arm64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:19:15Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Inspect and smoke-test Apple Silicon app bundle"
+    },
+    "macos-installer": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750074097",
+      "environment": "macOS 26 arm64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:21:51Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Verify install and update of the exact Mac candidate"
+    },
+    "macos-isolation": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750074097",
+      "environment": "macOS 26 arm64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:10:42Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Verify production standalone launch and restart with long private paths"
+    },
+    "windows-build": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750074752",
+      "environment": "Windows x64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:24:41Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Build Windows package and optional signed updater"
+    },
+    "windows-installer": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750074752",
+      "environment": "Windows x64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:24:59Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Install, update and restart the exact packaged Windows app"
+    },
+    "windows-isolation": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750074752",
+      "environment": "Windows x64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:15:42Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Verify installed standalone isolation with disposable accounts"
+    },
+    "launcher-window": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750134114",
+      "environment": "Ubuntu x64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:15:34Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Verify AppImageHub-compatible launch and visible window"
+    },
+    "macos-menu-bar": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750074097",
+      "environment": "macOS 26 arm64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:21:06Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Verify Orbit, minimal upgrade notes and packaged close/reopen lifecycle"
+    },
+    "extension-linux-x64": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750111891",
+      "environment": "Linux x64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:07:12Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Test packaged isolated startup and project account restoration"
+    },
+    "extension-darwin-arm64": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750074992",
+      "environment": "macOS arm64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:08:27Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Test packaged isolated startup and project account restoration"
+    },
+    "extension-darwin-x64": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750073101",
+      "environment": "macOS x64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-11T05:09:01Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Test packaged isolated startup and project account restoration"
+    },
+    "extension-win32-x64": {
+      "status": "passed",
+      "evidence": "https://github.com/wrestle-R/multi-codex/actions/runs/48620667213/job/149750074752",
+      "environment": "Windows x64",
+      "testedBy": "GitHub Actions native runners",
+      "testedAt": "2026-12-10T19:17:26Z",
+      "testedSource": "ad7d2dccb502105522bfc75e6d17c2fc82cda98b",
+      "scope": "Verify packaged native wrapper startup and account restoration"
+    }
+  },
+  "artifacts": {
+    "Multi.Codex-1.10.2-1.x86_64.rpm": "2d728029300b0d9564d5327517828055e6b58edab4ed39669e4389a9686b27df",
+    "Multi.Codex_1.10.2_aarch64.app.tar.gz": "c8611c244c44a152f360f58f5f515e1b828cbd6cf99486e763454b74f958a28b",
+    "Multi.Codex_1.10.2_aarch64.app.tar.gz.sig": "ae22194eeecc6b56073d1367405cb20638a76782e425cbea04bb36abd6683057",
+    "Multi.Codex_1.10.2_aarch64.dmg": "f577a29e3408ec558c37909566ade10fbc4f1d5aa1ad318d078519e4c5fe5dd3",
+    "Multi.Codex_1.10.2_amd64.AppImage": "55797ee972ce176a67c29c93ed0ec1091596d58b624731fad61320cf8fb78e7d",
+    "Multi.Codex_1.10.2_amd64.AppImage.sig": "adc4561bacd15c65ed0fb710ad6b4cb9ee8f6f8dd78f121ac3fe1f28ec21c4da",
+    "Multi.Codex_1.10.2_amd64.deb": "1a50da577635f3f6bcc9bcb465942574d343018ce16a84ea5ae3b77f6f3913ab",
+    "Multi.Codex_1.10.2_packages.zip": "c10c91d47e190c48f86b8c8bde4b8641ca2a93f375a06e2df95980560617bb66",
+    "Multi.Codex_1.10.2_x64-setup.exe": "3a602cc67d0f326630cb310b8ce71bc448adea8cd98c5b1f1efd5207235615df",
+    "Multi.Codex_1.10.2_x64-setup.exe.sig": "76283301bc38e9da620a44add98b073810e9b279acd3bcdcc0ba7fea0b3d0653",
+    "SHA256SUMS": "03c42f77e1eb35ed92ddaa19efc3d20c07a685acb4f371e53c3dc7da3db20478",
+    "install-app.ps1": "f373bafff765e82feda43830ef4d2988ef79e48e2d59f72b06527243ab5b87a2",
+    "install-app.sh": "cbe3d9fca478f1add0d169576386b9a43730aed42cdba45488df993f991e90e6",
+    "latest.json": "4ed9cba4191e610805b7872d69d8f2ce4accd6d8c766e8df3182696a7799153f",
+    "multi-codex-darwin-arm64-0.4.0.vsix": "28cdfc86de54a998100dfa43b9cccc362903586b803b632abf3d979fa3d2bc96",
+    "multi-codex-darwin-x64-0.4.0.vsix": "c7b4222bf1af6d128006e9701c8a80454293ac310b1ca41de2dc33ca2104fd75",
+    "multi-codex-linux-x64-0.4.0.vsix": "21a1d0f9c295933d9dd3993a4a3ea9272bbdacf695aaf4ec72944cdc8d19adbf",
+    "multi-codex-win32-x64-0.4.0.vsix": "47f7322e6e64494fcdf9fb3c390208dd7978fc17904d4371c5d4c5cf395bef86",
+    "update-app.ps1": "f373bafff765e82feda43830ef4d2988ef79e48e2d59f72b06527243ab5b87a2",
+    "update-app.sh": "cbe3d9fca478f1add0d169576386b9a43730aed42cdba45488df993f991e90e6"
+  }
+}

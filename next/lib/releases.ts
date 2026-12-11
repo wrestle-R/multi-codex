@@ -2,6 +2,12 @@
 // Full published notes are stored in content/releases and rendered on this website.
 // Draft validation candidates are excluded from this public history.
 export const releaseHistory = [
+  { tag: "v1.10.2", stability: "stable" as const, publishedAt: "2026-12-11T05:15:06Z", title: "Continue local Codex chats across accounts", highlights: [
+    "Import locally saved chats and projects from regular Codex and continue the original thread under another account.",
+    "Import saved Multi Codex accounts into T3 Code.",
+    "Find repair and restore under Legacy VS Code storage.",
+  ] },
+
   { tag: "v1.9.2", stability: "stable" as const, publishedAt: "2026-11-27T06:42:57Z", title: "Orbit in the Mac menu bar", highlights: [
     "Open your saved accounts from one Orbit mascot in the macOS menu bar.",
     "Find account launch options, Orbit settings and usage refresh in the same dropdown.",
@@ -178,6 +184,7 @@ export const releaseHistory = [
 // Group summaries describe the series as a whole; individual entries retain
 // their published versions, dates, anchors and website detail pages.
 const releaseSeries = [
+  { series: "1.10", title: "Shared local Codex history", description: "Continue locally saved Codex chats after switching accounts and import saved accounts into T3 Code." },
   { series: "1.9", title: "Orbit in the Mac menu bar", description: "Switch accounts and access Orbit controls from one mascot, even after quitting the launcher." },
   { series: "1.8", title: "T3 Code desktop", description: "Launch separate T3 Code account instances on Linux and Windows, with normal updates and standard launcher features on Mac." },
   { series: "1.7", title: "Orbit and reliable shared chats", description: "Desktop Orbiters, account alerts, configurable refresh, automatic festival outfits and complete native conversation handoff." },
